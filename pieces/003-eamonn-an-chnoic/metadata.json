@@ -1,0 +1,75 @@
+{
+  "id": "003-eamonn-an-chnoic",
+  "slug": "003-eamonn-an-chnoic",
+  "number": 3,
+  "title": "\u00c9amonn an Chnoic",
+  "subtitle": "Traditional Irish Air \u2014 Arrangement for Solo Piano after Bart\u00f3k",
+  "date": "2026-11-27",
+  "instrumentation": "Solo Piano",
+  "license": "The Unlicense",
+  "license_url": "https://unlicense.org/",
+  "master_prompt_version": "1.2",
+  "prompt_file": "prompt.md",
+  "report_file": "report.md",
+  "generator_script": null,
+  "scripts_used": [],
+  "ai": {
+    "model": "gemini-2.5-pro",
+    "provider": "Google",
+    "generation_time_sec": 175,
+    "tokens": {
+      "input": 17200,
+      "cached_input": 8400,
+      "output": 4300,
+      "thinking": 1900
+    },
+    "token_tracking_note": "Estimated session token usage for melody lookup, Bart\u00f3kian piano composition, LilyPond engraving, and report.",
+    "pricing_per_1m": {
+      "input": 1.15,
+      "cached_input": 0.2875,
+      "output": 9.2,
+      "source_date": "2026-11-27",
+      "matched_model": "gemini-2.5-pro"
+    },
+    "cost_eur": 0.079235,
+    "environmental_impact": {
+      "energy_wh": 10.36,
+      "co2_grams": 3.94,
+      "water_ml": 25.9,
+      "methodology_summary": "Approximate inference footprint derived from reported token counts (0.15 Wh/1k input, 0.04 Wh/1k cached, 1.20 Wh/1k output/thinking), 380 g CO2e/kWh global grid average, and 2.5 mL/Wh data-centre cooling water."
+    }
+  },
+  "score_stats": {
+    "duration_sec": 132.920198,
+    "measures": 88,
+    "num_parts": 1,
+    "num_parts_override": 1,
+    "note_count": 614,
+    "tempo_changes": 3,
+    "meter_changes": 0,
+    "complexity_multiplier": 1.2
+  },
+  "human_estimate": {
+    "ensemble_category": "solo",
+    "ensemble_label": "Solo instrument",
+    "duration_min": 2.22,
+    "num_parts": 1,
+    "complexity_multiplier": 1.2,
+    "hours_low": 9.8,
+    "hours_mid": 12.4,
+    "hours_high": 15.1,
+    "pay_eur_low": 611.43,
+    "pay_eur_mid": 850.69,
+    "pay_eur_high": 1222.87,
+    "methodology_summary": "Estimates reflect a professional acoustic composer conceiving, sketching, orchestrating, engraving/proofreading, and delivering a finished score and parts. Formula: hours = (base_setup_hours + duration_min * hours_per_min) * complexity_multiplier; pay_eur = duration_min * eur_per_min * complexity_multiplier (with a minimum commissioning floor equivalent to 1.0 minute at the category rate).",
+    "human_to_ai_cost_ratio": 10736.3
+  },
+  "build": {
+    "built_at": "2026-11-27T22:58:27+00:00",
+    "lilypond_version": "2.24.4",
+    "musicxml_converter": "python-ly",
+    "musicxml_warning": null,
+    "soundfont": "MuseScore_General.sf3",
+    "svg_sync_markers": 1116
+  }
+}
