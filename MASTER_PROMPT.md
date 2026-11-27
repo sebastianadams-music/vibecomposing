@@ -54,6 +54,7 @@ All Python requirements are installed in the local virtual environment (`.venv`)
 4. **Write your model report** into `pieces/<NNN-slug>/report.md` summarizing the musical, structural, and algorithmic decisions you made to create the piece (displayed underneath the prompt on the piece page).
 5. **Record AI usage in `pieces/<NNN-slug>/metadata.json`**:
    - `ai.model`: exact model name used (e.g. `gemini-2.5-pro`, `claude-sonnet-4-5`, `gpt-5`)
+   - `ai.generation_time_sec`: active wall-clock seconds taken by the model to compose and build the piece (displayed in the **AI Creation & Token Cost** card)
    - `ai.tokens`: `{ "input": ..., "cached_input": ..., "output": ..., "thinking": ... }`
    - `ai.pricing_per_1m`: verify against `config/pricing.json` (or update with exact API prices at the time of creation)
 6. **Build all deliverables (PDF, MIDI, scrolling SVG, sync.json, MusicXML, FluidSynth MP3, AI cost in €, and human composer equivalent in €)**:

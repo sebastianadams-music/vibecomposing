@@ -60,6 +60,7 @@ def test_piece_001_outputs_and_invariants() -> None:
     assert 'class="piece-columns"' in piece_html
     assert 'value="135"' in piece_html
     assert "API cost at time of creation" in piece_html
+    assert "<span>Time taken</span><strong>8m 15s</strong>" in piece_html
     assert "Estimated energy" in piece_html
     assert "&euro;" in piece_html and "$" not in piece_html and "USD" not in piece_html
     assert "&euro;" in index_html and "$" not in index_html and "USD" not in index_html

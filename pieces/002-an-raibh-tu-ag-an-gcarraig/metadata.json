@@ -16,6 +16,7 @@
   "ai": {
     "model": "gemini-2.5-pro",
     "provider": "Google",
+    "generation_time_sec": 329,
     "tokens": {
       "input": 18500,
       "cached_input": 9200,

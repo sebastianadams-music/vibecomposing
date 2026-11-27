@@ -93,6 +93,7 @@ def create_piece(
         "ai": {
             "model": model,
             "provider": "Google" if "gemini" in model.lower() else ("Anthropic" if "claude" in model.lower() else "OpenAI"),
+            "generation_time_sec": 0,
             "tokens": {
                 "input": 0,
                 "cached_input": 0,

@@ -47,5 +47,6 @@ def test_piece_002_outputs_and_invariants() -> None:
     piece_html = (dist_piece / "index.html").read_text(encoding="utf-8")
     assert 'id="report-body"' in piece_html
     assert 'class="piece-columns"' in piece_html
+    assert "<span>Time taken</span><strong>5m 29s</strong>" in piece_html
     assert "styles.css?v=" in piece_html
     assert "&euro;" in piece_html and "$" not in piece_html and "USD" not in piece_html

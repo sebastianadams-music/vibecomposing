@@ -33,6 +33,19 @@ def _fmt_duration(seconds: float) -> str:
     return f"{mins}:{secs:02d}"
 
 
+def _fmt_elapsed(seconds: float | None) -> str:
+    if seconds is None or float(seconds) <= 0:
+        return "&mdash;"
+    total = int(round(float(seconds)))
+    hours, rem = divmod(total, 3600)
+    mins, secs = divmod(rem, 60)
+    if hours > 0:
+        return f"{hours}h {mins}m {secs}s"
+    if mins > 0:
+        return f"{mins}m {secs}s"
+    return f"{secs}s"
+
+
 def _fmt_eur(amount: float) -> str:
     if amount < 0.01 and amount > 0:
         return f"&euro;{amount:.4f}"
@@ -327,6 +340,7 @@ def _render_piece_html(
     ai = metadata.get("ai") or {}
     model = html.escape(ai.get("model") or "unknown")
     provider = html.escape(ai.get("provider") or "")
+    time_taken_str = _fmt_elapsed(ai.get("generation_time_sec"))
     tokens = ai.get("tokens") or {}
     total_toks = _fmt_tokens(tokens)
     cost_eur = _fmt_eur(float(ai.get("cost_eur") or 0.0))
@@ -493,6 +507,7 @@ def _render_piece_html(
           <h2>AI Creation &amp; Token Cost</h2>
           <ul class="metric-list">
             <li><span>Model</span><strong>{model} ({provider})</strong></li>
+            <li><span>Time taken</span><strong>{time_taken_str}</strong></li>
             <li><span>Input tokens</span><strong>{int(tokens.get('input') or 0):,}</strong></li>
             <li><span>Cached input tokens</span><strong>{int(tokens.get('cached_input') or 0):,}</strong></li>
             <li><span>Output tokens</span><strong>{int(tokens.get('output') or 0):,}</strong></li>
