@@ -337,6 +337,20 @@ a:hover {
   gap: 20px;
 }
 
+.piece-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.piece-col-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
 .card h2 {
   margin: 0 0 12px;
   font-family: var(--serif);
@@ -506,6 +520,12 @@ a:hover {
 .markdown-body {
   font-size: 0.94rem;
   line-height: 1.6;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 16px;
+  max-height: 440px;
+  overflow-y: auto;
 }
 
 .markdown-body h2,
@@ -561,6 +581,12 @@ a:hover {
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 12px;
+}
+
+@media (max-width: 860px) {
+  .piece-columns {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 720px) {

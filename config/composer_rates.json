@@ -1,12 +1,11 @@
 {
-  "version": "1.0",
-  "currency": "USD",
-  "eur_per_usd": 0.92,
+  "version": "1.1",
+  "currency": "EUR",
   "references": [
     "New Music USA / Meet The Composer: Commissioning Music: A Basic Guide",
     "Incorporated Society of Musicians (ISM) & Contemporary Music Centre (CMC) Ireland commissioning fee guidelines"
   ],
-  "methodology_notes": "Estimates reflect a professional acoustic composer conceiving, sketching, orchestrating, engraving/proofreading, and delivering a finished score and parts. Formula: hours = (base_setup_hours + duration_min * hours_per_min) * complexity_multiplier; pay_usd = duration_min * usd_per_min * complexity_multiplier (with a minimum commissioning floor equivalent to 1.0 minute at the category rate).",
+  "methodology_notes": "Estimates reflect a professional acoustic composer conceiving, sketching, orchestrating, engraving/proofreading, and delivering a finished score and parts. Formula: hours = (base_setup_hours + duration_min * hours_per_min) * complexity_multiplier; pay_eur = duration_min * eur_per_min * complexity_multiplier (with a minimum commissioning floor equivalent to 1.0 minute at the category rate).",
   "complexity_bounds": {
     "min": 0.75,
     "max": 1.40,
@@ -18,35 +17,35 @@
       "max_parts": 1,
       "base_setup_hours": 1.5,
       "hours_per_min": { "low": 3.0, "mid": 4.0, "high": 5.0 },
-      "usd_per_min": { "low": 250.0, "mid": 350.0, "high": 500.0 }
+      "eur_per_min": { "low": 230.0, "mid": 320.0, "high": 460.0 }
     },
     "duo_trio": {
       "label": "Duo / Trio (2-3 parts)",
       "max_parts": 3,
       "base_setup_hours": 2.0,
       "hours_per_min": { "low": 5.0, "mid": 6.5, "high": 8.0 },
-      "usd_per_min": { "low": 350.0, "mid": 500.0, "high": 650.0 }
+      "eur_per_min": { "low": 320.0, "mid": 460.0, "high": 600.0 }
     },
     "chamber_small": {
       "label": "Small chamber (4-6 parts)",
       "max_parts": 6,
       "base_setup_hours": 3.0,
       "hours_per_min": { "low": 8.0, "mid": 10.0, "high": 12.0 },
-      "usd_per_min": { "low": 500.0, "mid": 700.0, "high": 900.0 }
+      "eur_per_min": { "low": 460.0, "mid": 645.0, "high": 830.0 }
     },
     "chamber_large": {
       "label": "Large ensemble / Sinfonietta (7-15 parts)",
       "max_parts": 15,
       "base_setup_hours": 5.0,
       "hours_per_min": { "low": 14.0, "mid": 18.0, "high": 22.0 },
-      "usd_per_min": { "low": 800.0, "mid": 1150.0, "high": 1500.0 }
+      "eur_per_min": { "low": 735.0, "mid": 1060.0, "high": 1380.0 }
     },
     "orchestra": {
       "label": "Orchestra (16+ parts)",
       "max_parts": 999,
       "base_setup_hours": 8.0,
       "hours_per_min": { "low": 25.0, "mid": 32.0, "high": 40.0 },
-      "usd_per_min": { "low": 1500.0, "mid": 2000.0, "high": 2500.0 }
+      "eur_per_min": { "low": 1380.0, "mid": 1840.0, "high": 2300.0 }
     }
   }
 }

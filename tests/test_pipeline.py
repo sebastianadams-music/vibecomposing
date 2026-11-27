@@ -131,11 +131,14 @@ if __name__ == "__main__":
 
     assert "scripts/generate.py" in updated_meta["scripts_used"]
     assert "shared/python/vibe_lib/lily.py" in updated_meta["scripts_used"]
-    assert updated_meta["ai"]["cost_usd"] > 0
     assert updated_meta["ai"]["cost_eur"] > 0
+    assert "cost_usd" not in updated_meta["ai"]
+    assert updated_meta["ai"]["environmental_impact"]["energy_wh"] > 0
+    assert updated_meta["ai"]["environmental_impact"]["co2_grams"] > 0
+    assert updated_meta["ai"]["environmental_impact"]["water_ml"] > 0
     assert updated_meta["human_estimate"]["hours_mid"] > 0
-    assert updated_meta["human_estimate"]["pay_usd_mid"] > 0
     assert updated_meta["human_estimate"]["pay_eur_mid"] > 0
+    assert "pay_usd_mid" not in updated_meta["human_estimate"]
 
     # Add report.md and optional composer.md before building site
     (piece_dir / "report.md").write_text(
@@ -154,6 +157,7 @@ if __name__ == "__main__":
     index_html = (dist_dir / "index.html").read_text(encoding="utf-8")
     assert "&euro;" in index_html
     assert "$" not in index_html
+    assert "USD" not in index_html
 
     out_piece = dist_dir / "pieces" / "001-smoke-duet"
     assert (out_piece / "score.pdf").is_file()
@@ -165,8 +169,15 @@ if __name__ == "__main__":
     assert 'id="rating-widget"' in piece_html
     assert 'data-star="5"' in piece_html
     assert 'id="rating-summary"' in piece_html
+    assert 'class="piece-columns"' in piece_html
+    assert 'value="135"' in piece_html
+    assert "API cost at time of creation" in piece_html
+    assert "API cost at creation prices" not in piece_html
+    assert "Estimated energy" in piece_html
+    assert "Estimated water" in piece_html
     assert "&euro;" in piece_html
     assert "$" not in piece_html
+    assert "USD" not in piece_html
 
     # Verify ordering: Prompt -> AI Report -> Composer's Notes
     idx_prompt = piece_html.index('id="prompt-body"')

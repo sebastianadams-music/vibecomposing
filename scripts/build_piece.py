@@ -20,18 +20,20 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
 from calc_metrics import (  # noqa: E402
+    DEFAULT_ENV_PATH,
     DEFAULT_PRICING_PATH,
     DEFAULT_RATES_PATH,
     analyze_midi,
     calculate_ai_cost,
+    estimate_environmental_impact,
     estimate_human_composer,
     load_json,
     resolve_model_pricing,
-    usd_to_eur,
 )
 from convert_musicxml import convert_musicxml  # noqa: E402
 from fetch_soundfont import resolve_soundfont  # noqa: E402
 
+PDF_SETTINGS_ILY = REPO_ROOT / "shared" / "ly" / "pdf_settings.ily"
 SCROLL_SETTINGS_ILY = REPO_ROOT / "shared" / "ly" / "scroll_settings.ily"
 SHARED_PY_DIR = REPO_ROOT / "shared" / "python"
 
@@ -205,7 +207,16 @@ def build_piece(
         if p.exists():
             p.unlink()
 
-    _run(["lilypond", "-o", str(piece_dir / "score"), str(score_ly)], cwd=piece_dir)
+    _run(
+        [
+            "lilypond",
+            f"-dinclude-settings={PDF_SETTINGS_ILY}",
+            "-o",
+            str(piece_dir / "score"),
+            str(score_ly),
+        ],
+        cwd=piece_dir,
+    )
 
     if not midi_path.is_file() and mid_alt_path.is_file():
         mid_alt_path.replace(midi_path)
@@ -301,9 +312,10 @@ def build_piece(
         if not mp3_path.is_file() or mp3_path.stat().st_size == 0:
             raise RuntimeError(f"Failed to render MP3 at {mp3_path}")
 
-    # 8. Update AI cost & Human composer estimate in metadata.json
+    # 8. Update AI cost, environmental impact & Human composer estimate in metadata.json
     pricing_cfg = load_json(DEFAULT_PRICING_PATH)
     rates_cfg = load_json(DEFAULT_RATES_PATH)
+    env_cfg = load_json(DEFAULT_ENV_PATH)
 
     ai_block = metadata.setdefault("ai", {})
     model_name = ai_block.get("model", "gemini-2.5-pro")
@@ -312,10 +324,10 @@ def build_piece(
     ):
         ai_block["pricing_per_1m"] = resolve_model_pricing(model_name, pricing_cfg)
     tokens_block = ai_block.setdefault("tokens", {"input": 0, "cached_input": 0, "output": 0, "thinking": 0})
-    ai_block["cost_usd"] = calculate_ai_cost(tokens_block, ai_block["pricing_per_1m"])
-    eur_rate = float(rates_cfg.get("eur_per_usd", 0.92))
-    ai_block["eur_per_usd"] = eur_rate
-    ai_block["cost_eur"] = usd_to_eur(ai_block["cost_usd"], eur_rate)
+    ai_block.pop("cost_usd", None)
+    ai_block.pop("eur_per_usd", None)
+    ai_block["cost_eur"] = calculate_ai_cost(tokens_block, ai_block["pricing_per_1m"])
+    ai_block["environmental_impact"] = estimate_environmental_impact(tokens_block, env_cfg)
 
     score_stats = metadata.setdefault("score_stats", {})
     score_stats["duration_sec"] = midi_info["duration_sec"]
@@ -337,8 +349,8 @@ def build_piece(
         complexity_multiplier=complexity,
         rates_config=rates_cfg,
     )
-    if ai_block["cost_usd"] > 0:
-        human_est["human_to_ai_cost_ratio"] = round(human_est["pay_usd_mid"] / ai_block["cost_usd"], 1)
+    if ai_block["cost_eur"] > 0:
+        human_est["human_to_ai_cost_ratio"] = round(human_est["pay_eur_mid"] / ai_block["cost_eur"], 1)
     else:
         human_est["human_to_ai_cost_ratio"] = None
     metadata["human_estimate"] = human_est

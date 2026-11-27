@@ -14,7 +14,7 @@ Each entry in `pieces/NNN-slug/` contains and publishes:
 - **MusicXML** (`score.musicxml`) and raw **LilyPond** source (`score.ly`)
 - **Verbatim prompt** (`prompt.md`) displayed alongside the score
 - **Python scripts dropdown** in the web UI showing every piece-local script (`scripts/*.py`) and shared abstraction (`shared/python/vibe_lib/*.py`) used to generate the score
-- **Transparent metrics** (`metadata.json`): model used, input/cached/output/thinking tokens, API cost at creation-time prices, plus estimated human composer hours and commissioning fee (USD & EUR)
+- **Transparent metrics** (`metadata.json`): model used, input/cached/output/thinking tokens, API cost at time of creation in Euro (€), estimated environmental impact (Wh, g CO₂e, mL water), plus estimated human composer hours and commissioning fee in Euro (€)
 - **Public domain dedication** under **The Unlicense**
 
 ## Local Setup (Virtual Environment)

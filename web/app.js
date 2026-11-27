@@ -30,7 +30,7 @@
   let anchorPoints = []; // [{ timeSec, normX, measure }]
   let baseSvgWidth = 1000;
   let baseSvgHeight = 200;
-  let zoomPct = 100;
+  let zoomPct = Number(zoomSlider.value) || 135;
   let rafId = null;
   let scriptsList = [];
   let userDraggingScroll = false;
@@ -124,8 +124,8 @@
   function buildAnchorsFromSvg(svgEl) {
     const viewBox = svgEl.viewBox && svgEl.viewBox.baseVal;
     if (viewBox && viewBox.width > 0) {
-      baseSvgWidth = viewBox.width * 3.8;
-      baseSvgHeight = viewBox.height * 3.8;
+      baseSvgWidth = viewBox.width * 4.2;
+      baseSvgHeight = viewBox.height * 4.2;
     } else {
       const rect = svgEl.getBoundingClientRect();
       baseSvgWidth = rect.width || 1200;

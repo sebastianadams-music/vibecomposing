@@ -1,0 +1,12 @@
+{
+  "version": "1.0",
+  "wh_per_1k_tokens": {
+    "input": 0.15,
+    "cached_input": 0.04,
+    "output": 1.20,
+    "thinking": 1.20
+  },
+  "co2_grams_per_kwh": 380.0,
+  "water_ml_per_wh": 2.5,
+  "methodology_notes": "Approximate inference footprint derived from reported token counts (0.15 Wh/1k input, 0.04 Wh/1k cached, 1.20 Wh/1k output/thinking), 380 g CO2e/kWh global grid average, and 2.5 mL/Wh data-centre cooling water."
+}

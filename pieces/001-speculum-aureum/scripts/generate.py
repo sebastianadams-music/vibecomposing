@@ -29,6 +29,7 @@ Deterministic composition rules:
 
 from __future__ import annotations
 
+import json
 import math
 from dataclasses import dataclass
 from fractions import Fraction
@@ -431,10 +432,15 @@ def main() -> None:
             )
         )
 
+    piece_root = Path(__file__).resolve().parent.parent
+    meta = json.loads((piece_root / "metadata.json").read_text(encoding="utf-8"))
+
     header = render_header(
         title="Speculum Aureum",
         subtitle="Palindromic Chorale in Four Timescales and Prime Silences",
-        composer="Vibe Composing",
+        composer="Sebastian Adams",
+        date=meta.get("date", "2026-11-27"),
+        model=(meta.get("ai") or {}).get("model", "gemini-2.5-pro"),
         instrumentation="String Quartet",
         copyright_text=UNLICENSE_COPYRIGHT,
         tagline=UNLICENSE_COPYRIGHT,
@@ -442,7 +448,7 @@ def main() -> None:
     quartet_group = render_staff_group(staves, group_type="StaffGroup")
     score_ly = render_score(staves=[quartet_group], header=header)
 
-    out_path = Path(__file__).resolve().parent.parent / "score.ly"
+    out_path = piece_root / "score.ly"
     write_lilypond(out_path, score_ly)
     print(
         f"Generated {out_path} | peak_bar={int(stats['peak_bar'])} ({stats['peak_ratio']}) | "

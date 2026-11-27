@@ -4,7 +4,7 @@
   title = "Speculum Aureum"
   subtitle = "Palindromic Chorale in Four Timescales and Prime Silences"
   instrument = "String Quartet"
-  composer = "Vibe Composing"
+  composer = "Sebastian Adams (2026-11-27, gemini-2.5-pro)"
   copyright = "Dedicated to the public domain under The Unlicense (https://unlicense.org/)"
   tagline = "Dedicated to the public domain under The Unlicense (https://unlicense.org/)"
 }
@@ -127,7 +127,7 @@
   e''1~ | % m.105
   e''8 a'2.) r8 | % m.106
   r2. cis''4( | % m.107
-  f'1) | % m.108
+  f'1) \bar "||" | % m.108
   }
     \new Staff \with {
     instrumentName = "Violin II"
@@ -243,7 +243,7 @@
   R1 | % m.105
   R1 | % m.106
   R1 | % m.107
-  R1 | % m.108
+  R1 \bar "||" | % m.108
   }
     \new Staff \with {
     instrumentName = "Viola"
@@ -359,7 +359,7 @@
   R1 | % m.105
   R1 | % m.106
   R1 | % m.107
-  R1 | % m.108
+  R1 \bar "||" | % m.108
   }
     \new Staff \with {
     instrumentName = "Violoncello"
@@ -475,7 +475,7 @@
   R1 | % m.105
   R1 | % m.106
   R1 | % m.107
-  R1 | % m.108
+  R1 \bar "||" | % m.108
   }
   >>
   >>

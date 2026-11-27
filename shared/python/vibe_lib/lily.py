@@ -18,20 +18,32 @@ def _escape_ly_string(value: str) -> str:
 def render_header(
     title: str,
     subtitle: str = "",
-    composer: str = "Vibe Composing",
+    composer: str = "Sebastian Adams",
+    date: str = "",
+    model: str = "",
     instrumentation: str = "",
     copyright_text: str = UNLICENSE_COPYRIGHT,
     tagline: str = UNLICENSE_COPYRIGHT,
 ) -> str:
-    """Build a LilyPond \\header block with public-domain Unlicense metadata."""
+    """Build a LilyPond \\header block with composer/date/model and Unlicense metadata."""
     lines = ["\\header {"]
     lines.append(f'  title = "{_escape_ly_string(title)}"')
     if subtitle:
         lines.append(f'  subtitle = "{_escape_ly_string(subtitle)}"')
     if instrumentation:
         lines.append(f'  instrument = "{_escape_ly_string(instrumentation)}"')
-    if composer:
-        lines.append(f'  composer = "{_escape_ly_string(composer)}"')
+
+    composer_parts = [composer] if composer else []
+    meta_suffix = ", ".join(part for part in (date, model) if part)
+    if composer_parts and meta_suffix:
+        composer_line = f"{composer_parts[0]} ({meta_suffix})"
+    elif composer_parts:
+        composer_line = composer_parts[0]
+    else:
+        composer_line = meta_suffix
+    if composer_line:
+        lines.append(f'  composer = "{_escape_ly_string(composer_line)}"')
+
     if copyright_text:
         lines.append(f'  copyright = "{_escape_ly_string(copyright_text)}"')
     if tagline is not None:

@@ -12,6 +12,7 @@ import mido
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_PRICING_PATH = REPO_ROOT / "config" / "pricing.json"
 DEFAULT_RATES_PATH = REPO_ROOT / "config" / "composer_rates.json"
+DEFAULT_ENV_PATH = REPO_ROOT / "config" / "environmental_impact.json"
 
 
 def load_json(path: Path) -> dict[str, Any]:
@@ -19,7 +20,7 @@ def load_json(path: Path) -> dict[str, Any]:
 
 
 def calculate_ai_cost(tokens: dict[str, Any], pricing_per_1m: dict[str, Any]) -> float:
-    """Compute API cost in USD from token counts and $/1M pricing rates."""
+    """Compute API cost in Euro from token counts and EUR/1M pricing rates."""
     input_toks = float(tokens.get("input") or 0)
     cached_toks = float(tokens.get("cached_input") or 0)
     output_toks = float(tokens.get("output") or 0)
@@ -39,16 +40,36 @@ def calculate_ai_cost(tokens: dict[str, Any], pricing_per_1m: dict[str, Any]) ->
     return round(cost, 6)
 
 
-def usd_to_eur(amount_usd: float, eur_per_usd: float = 0.92) -> float:
-    """Convert a USD amount into Euro using the configured exchange rate."""
-    return round(float(amount_usd) * float(eur_per_usd), 6)
+def estimate_environmental_impact(
+    tokens: dict[str, Any],
+    env_config: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Estimate inference energy (Wh), carbon (g CO2e), and water (mL) from token counts."""
+    cfg = env_config or load_json(DEFAULT_ENV_PATH)
+    wh_rates = cfg.get("wh_per_1k_tokens", {})
+
+    energy_wh = (
+        (float(tokens.get("input") or 0) / 1000.0) * float(wh_rates.get("input", 0.15))
+        + (float(tokens.get("cached_input") or 0) / 1000.0) * float(wh_rates.get("cached_input", 0.04))
+        + (float(tokens.get("output") or 0) / 1000.0) * float(wh_rates.get("output", 1.20))
+        + (float(tokens.get("thinking") or 0) / 1000.0) * float(wh_rates.get("thinking", 1.20))
+    )
+    co2_grams = (energy_wh / 1000.0) * float(cfg.get("co2_grams_per_kwh", 380.0))
+    water_ml = energy_wh * float(cfg.get("water_ml_per_wh", 2.5))
+
+    return {
+        "energy_wh": round(energy_wh, 2),
+        "co2_grams": round(co2_grams, 2),
+        "water_ml": round(water_ml, 1),
+        "methodology_summary": cfg.get("methodology_notes", ""),
+    }
 
 
 def resolve_model_pricing(
     model_id: str,
     pricing_config: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Look up a model's $/1M pricing snapshot from config/pricing.json."""
+    """Look up a model's EUR/1M pricing snapshot from config/pricing.json."""
     cfg = pricing_config or load_json(DEFAULT_PRICING_PATH)
     models = cfg.get("models", {})
     key = (model_id or "").strip().lower()
@@ -187,7 +208,7 @@ def estimate_human_composer(
     complexity_multiplier: float = 1.0,
     rates_config: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Estimate human composer writing hours and commissioning fee range (USD & EUR)."""
+    """Estimate human composer writing hours and commissioning fee range in Euro."""
     cfg = rates_config or load_json(DEFAULT_RATES_PATH)
     bounds = cfg.get("complexity_bounds", {"min": 0.75, "max": 1.40})
     clamped_complexity = max(float(bounds["min"]), min(float(bounds["max"]), float(complexity_multiplier)))
@@ -195,20 +216,17 @@ def estimate_human_composer(
     duration_min = max(0.0, duration_sec / 60.0)
     billable_min = max(1.0, duration_min)  # Minimum 1-minute commissioning floor for very short studies
     category_key, spec = select_ensemble_category(max(1, int(num_parts)), cfg)
-    eur_rate = float(cfg.get("eur_per_usd", 0.92))
     base_hours = float(spec["base_setup_hours"])
 
     hours = {}
-    pay_usd = {}
     pay_eur = {}
     for band in ("low", "mid", "high"):
         h_rate = float(spec["hours_per_min"][band])
-        u_rate = float(spec["usd_per_min"][band])
+        e_rate = float(spec["eur_per_min"][band])
         est_hours = (base_hours + duration_min * h_rate) * clamped_complexity
-        est_usd = billable_min * u_rate * clamped_complexity
+        est_eur = billable_min * e_rate * clamped_complexity
         hours[band] = round(est_hours, 1)
-        pay_usd[band] = round(est_usd, 2)
-        pay_eur[band] = round(est_usd * eur_rate, 2)
+        pay_eur[band] = round(est_eur, 2)
 
     return {
         "ensemble_category": category_key,
@@ -219,9 +237,6 @@ def estimate_human_composer(
         "hours_low": hours["low"],
         "hours_mid": hours["mid"],
         "hours_high": hours["high"],
-        "pay_usd_low": pay_usd["low"],
-        "pay_usd_mid": pay_usd["mid"],
-        "pay_usd_high": pay_usd["high"],
         "pay_eur_low": pay_eur["low"],
         "pay_eur_mid": pay_eur["mid"],
         "pay_eur_high": pay_eur["high"],

@@ -89,6 +89,7 @@ def events_to_lilypond(
     time_signature: str = "4/4",
     add_legato_slurs: bool = True,
     max_slur_notes: int = 4,
+    final_barline: str | None = "||",
 ) -> str:
     """Convert a timeline of NoteEvents into bar-checked LilyPond notation."""
     bpb = Fraction(beats_per_bar)
@@ -171,6 +172,8 @@ def events_to_lilypond(
             content = "R1"
         else:
             content = " ".join(bars[bar_idx])
+        if bar_idx == total_bars - 1 and final_barline:
+            content = f'{content} \\bar "{final_barline}"'
         lines.append(f"{content} | % m.{bar_idx + 1}")
 
     return "\n".join(lines)

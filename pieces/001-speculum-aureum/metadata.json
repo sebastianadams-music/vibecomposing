@@ -8,7 +8,7 @@
   "instrumentation": "String Quartet (2 Violins, Viola, Violoncello)",
   "license": "The Unlicense",
   "license_url": "https://unlicense.org/",
-  "master_prompt_version": "1.1",
+  "master_prompt_version": "1.2",
   "prompt_file": "prompt.md",
   "report_file": "report.md",
   "generator_script": "scripts/generate.py",
@@ -30,15 +30,19 @@
     },
     "token_tracking_note": "Estimated session token usage for piece design, shared algorithmic library modules, and generator script.",
     "pricing_per_1m": {
-      "input": 1.25,
-      "cached_input": 0.3125,
-      "output": 10.0,
+      "input": 1.15,
+      "cached_input": 0.2875,
+      "output": 9.2,
       "source_date": "2026-11-27",
       "matched_model": "gemini-2.5-pro"
     },
-    "cost_usd": 0.1375,
-    "eur_per_usd": 0.92,
-    "cost_eur": 0.1265
+    "cost_eur": 0.1265,
+    "environmental_impact": {
+      "energy_wh": 16.54,
+      "co2_grams": 6.28,
+      "water_ml": 41.3,
+      "methodology_summary": "Approximate inference footprint derived from reported token counts (0.15 Wh/1k input, 0.04 Wh/1k cached, 1.20 Wh/1k output/thinking), 380 g CO2e/kWh global grid average, and 2.5 mL/Wh data-centre cooling water."
+    }
   },
   "score_stats": {
     "duration_sec": 359.999856,
@@ -58,17 +62,14 @@
     "hours_low": 46.4,
     "hours_mid": 57.3,
     "hours_high": 68.2,
-    "pay_usd_low": 2730.0,
-    "pay_usd_mid": 3822.0,
-    "pay_usd_high": 4914.0,
     "pay_eur_low": 2511.6,
-    "pay_eur_mid": 3516.24,
-    "pay_eur_high": 4520.88,
-    "methodology_summary": "Estimates reflect a professional acoustic composer conceiving, sketching, orchestrating, engraving/proofreading, and delivering a finished score and parts. Formula: hours = (base_setup_hours + duration_min * hours_per_min) * complexity_multiplier; pay_usd = duration_min * usd_per_min * complexity_multiplier (with a minimum commissioning floor equivalent to 1.0 minute at the category rate).",
-    "human_to_ai_cost_ratio": 27796.4
+    "pay_eur_mid": 3521.7,
+    "pay_eur_high": 4531.8,
+    "methodology_summary": "Estimates reflect a professional acoustic composer conceiving, sketching, orchestrating, engraving/proofreading, and delivering a finished score and parts. Formula: hours = (base_setup_hours + duration_min * hours_per_min) * complexity_multiplier; pay_eur = duration_min * eur_per_min * complexity_multiplier (with a minimum commissioning floor equivalent to 1.0 minute at the category rate).",
+    "human_to_ai_cost_ratio": 27839.5
   },
   "build": {
-    "built_at": "2026-11-27T19:13:18+00:00",
+    "built_at": "2026-11-27T22:42:20+00:00",
     "lilypond_version": "2.24.4",
     "musicxml_converter": "python-ly",
     "musicxml_warning": null,

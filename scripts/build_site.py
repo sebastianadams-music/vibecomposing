@@ -14,7 +14,6 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_PIECES_DIR = REPO_ROOT / "pieces"
 DEFAULT_DIST_DIR = REPO_ROOT / "dist"
 WEB_DIR = REPO_ROOT / "web"
-RATES_PATH = REPO_ROOT / "config" / "composer_rates.json"
 
 PIECE_ASSET_FILES = (
     "score.scroll.svg",
@@ -313,7 +312,6 @@ def _render_piece_html(
     metadata: dict[str, Any],
     report_html: str = "",
     composer_html: str = "",
-    default_eur_rate: float = 0.92,
 ) -> str:
     slug = html.escape(metadata["slug"])
     title = html.escape(metadata["title"])
@@ -327,9 +325,13 @@ def _render_piece_html(
     provider = html.escape(ai.get("provider") or "")
     tokens = ai.get("tokens") or {}
     total_toks = _fmt_tokens(tokens)
-    eur_rate = float(ai.get("eur_per_usd") or default_eur_rate)
-    cost_eur_val = float(ai["cost_eur"]) if ai.get("cost_eur") is not None else float(ai.get("cost_usd") or 0.0) * eur_rate
-    cost_eur = _fmt_eur(cost_eur_val)
+    cost_eur = _fmt_eur(float(ai.get("cost_eur") or 0.0))
+
+    env = ai.get("environmental_impact") or {}
+    energy_wh = float(env.get("energy_wh") or 0.0)
+    co2_grams = float(env.get("co2_grams") or 0.0)
+    water_ml = float(env.get("water_ml") or 0.0)
+    env_note = html.escape(env.get("methodology_summary") or "")
 
     stats = metadata.get("score_stats") or {}
     duration_str = _fmt_duration(float(stats.get("duration_sec") or 0.0))
@@ -436,7 +438,7 @@ def _render_piece_html(
           </label>
           <label class="inline-control">
             <span>Zoom</span>
-            <input id="zoom-slider" type="range" min="60" max="180" value="100" step="5">
+            <input id="zoom-slider" type="range" min="60" max="220" value="135" step="5">
           </label>
           <label class="inline-control checkbox-control">
             <input id="autoscroll-toggle" type="checkbox" checked>
@@ -458,54 +460,60 @@ def _render_piece_html(
       <p class="score-hint muted">Click anywhere on the score to seek &middot; Space to play/pause &middot; Left/Right arrows &plusmn;5s</p>
     </section>
 
-    <div class="two-col">
-      <section class="card">
-        <h2>Prompt</h2>
-        <div id="prompt-body" class="prompt-body">Loading prompt...</div>{report_section}{composer_section}
-      </section>
+    <div class="piece-columns">
+      <div class="piece-col-stack">
+        <section class="card">
+          <h2>Prompt</h2>
+          <div id="prompt-body" class="prompt-body">Loading prompt...</div>{report_section}{composer_section}
+        </section>
+      </div>
 
-      <section class="card">
-        <div class="panel-header">
-          <h2>Python Scripts Used</h2>
-          <div class="script-nav">
-            <select id="script-select" aria-label="Select Python script"></select>
-            <button id="script-prev" class="btn" type="button" title="Previous script">&larr;</button>
-            <button id="script-next" class="btn" type="button" title="Next script">&rarr;</button>
-            <button id="script-copy" class="btn" type="button">Copy</button>
+      <div class="piece-col-stack">
+        <section class="card">
+          <div class="panel-header">
+            <h2>Python Scripts Used</h2>
+            <div class="script-nav">
+              <select id="script-select" aria-label="Select Python script"></select>
+              <button id="script-prev" class="btn" type="button" title="Previous script">&larr;</button>
+              <button id="script-next" class="btn" type="button" title="Next script">&rarr;</button>
+              <button id="script-copy" class="btn" type="button">Copy</button>
+            </div>
           </div>
-        </div>
-        <p id="script-path-label" class="muted mono-small"></p>
-        <div id="script-viewer" class="code-viewer">
-          <pre><code id="script-code">Loading scripts...</code></pre>
-        </div>
-      </section>
-    </div>
+          <p id="script-path-label" class="muted mono-small"></p>
+          <div id="script-viewer" class="code-viewer">
+            <pre><code id="script-code">Loading scripts...</code></pre>
+          </div>
+        </section>
 
-    <div class="two-col">
-      <section class="card">
-        <h2>AI Creation &amp; Token Cost</h2>
-        <ul class="metric-list">
-          <li><span>Model</span><strong>{model} ({provider})</strong></li>
-          <li><span>Input tokens</span><strong>{int(tokens.get('input') or 0):,}</strong></li>
-          <li><span>Cached input tokens</span><strong>{int(tokens.get('cached_input') or 0):,}</strong></li>
-          <li><span>Output tokens</span><strong>{int(tokens.get('output') or 0):,}</strong></li>
-          <li><span>Thinking tokens</span><strong>{int(tokens.get('thinking') or 0):,}</strong></li>
-          <li><span>Total tokens</span><strong>{total_toks:,}</strong></li>
-          <li><span>API cost at creation prices</span><strong>{cost_eur}</strong></li>
-        </ul>
-      </section>
+        <section class="card">
+          <h2>AI Creation &amp; Token Cost</h2>
+          <ul class="metric-list">
+            <li><span>Model</span><strong>{model} ({provider})</strong></li>
+            <li><span>Input tokens</span><strong>{int(tokens.get('input') or 0):,}</strong></li>
+            <li><span>Cached input tokens</span><strong>{int(tokens.get('cached_input') or 0):,}</strong></li>
+            <li><span>Output tokens</span><strong>{int(tokens.get('output') or 0):,}</strong></li>
+            <li><span>Thinking tokens</span><strong>{int(tokens.get('thinking') or 0):,}</strong></li>
+            <li><span>Total tokens</span><strong>{total_toks:,}</strong></li>
+            <li><span>API cost at time of creation</span><strong>{cost_eur}</strong></li>
+            <li><span>Estimated energy</span><strong>{energy_wh:.2f} Wh</strong></li>
+            <li><span>Estimated CO<sub>2</sub></span><strong>{co2_grams:.2f} g CO<sub>2</sub>e</strong></li>
+            <li><span>Estimated water</span><strong>{water_ml:.1f} mL</strong></li>
+          </ul>
+          <p class="muted small-note">{env_note}</p>
+        </section>
 
-      <section class="card">
-        <h2>Human Composer Equivalent</h2>
-        <ul class="metric-list">
-          <li><span>Ensemble tier</span><strong>{tier_label} ({num_parts} part{"s" if num_parts != 1 else ""})</strong></li>
-          <li><span>Complexity multiplier</span><strong>{human.get('complexity_multiplier', 1.0)}&times;</strong></li>
-          <li><span>Estimated writing time</span><strong>{h_mid} hrs (range {h_low}&ndash;{h_high} hrs)</strong></li>
-          <li><span>Estimated fee (EUR)</span><strong>{eur_mid} (range {eur_low}&ndash;{eur_high})</strong></li>
-          {ratio_line}
-        </ul>
-        <p class="muted small-note">{html.escape(human.get('methodology_summary') or '')}</p>
-      </section>
+        <section class="card">
+          <h2>Human Composer Equivalent</h2>
+          <ul class="metric-list">
+            <li><span>Ensemble tier</span><strong>{tier_label} ({num_parts} part{"s" if num_parts != 1 else ""})</strong></li>
+            <li><span>Complexity multiplier</span><strong>{human.get('complexity_multiplier', 1.0)}&times;</strong></li>
+            <li><span>Estimated writing time</span><strong>{h_mid} hrs (range {h_low}&ndash;{h_high} hrs)</strong></li>
+            <li><span>Estimated fee (EUR)</span><strong>{eur_mid} (range {eur_low}&ndash;{eur_high})</strong></li>
+            {ratio_line}
+          </ul>
+          <p class="muted small-note">{html.escape(human.get('methodology_summary') or '')}</p>
+        </section>
+      </div>
     </div>
   </main>
 
@@ -544,9 +552,6 @@ def build_site(
     (dist_dir / ".nojekyll").write_text("", encoding="utf-8")
     shutil.copy2(WEB_DIR / "styles.css", dist_dir / "assets" / "styles.css")
     shutil.copy2(WEB_DIR / "app.js", dist_dir / "assets" / "app.js")
-
-    rates_cfg = json.loads(RATES_PATH.read_text(encoding="utf-8")) if RATES_PATH.is_file() else {}
-    default_eur_rate = float(rates_cfg.get("eur_per_usd", 0.92))
 
     catalog_pieces: list[dict[str, Any]] = []
     total_duration_sec = 0.0
@@ -606,7 +611,6 @@ def build_site(
                 metadata,
                 report_html=report_html,
                 composer_html=composer_html,
-                default_eur_rate=default_eur_rate,
             ),
             encoding="utf-8",
         )
@@ -615,8 +619,7 @@ def build_site(
         ai = metadata.get("ai") or {}
         human = metadata.get("human_estimate") or {}
         dur = float(stats.get("duration_sec") or 0.0)
-        eur_rate = float(ai.get("eur_per_usd") or default_eur_rate)
-        ai_cost_eur = float(ai["cost_eur"]) if ai.get("cost_eur") is not None else float(ai.get("cost_usd") or 0.0) * eur_rate
+        ai_cost_eur = float(ai.get("cost_eur") or 0.0)
         h_mid = float(human.get("hours_mid") or 0.0)
         pay_eur_mid = float(human.get("pay_eur_mid") or 0.0)
 

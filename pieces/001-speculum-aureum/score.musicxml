@@ -8,7 +8,7 @@
       <software>python-ly 0.9.10</software>
       <encoding-date>2026-11-27</encoding-date>
     </encoding>
-    <creator type="composer">Vibe Composing</creator>
+    <creator type="composer">Sebastian Adams (2026-11-27, gemini-2.5-pro)</creator>
     <subtitle>Palindromic Chorale in Four Timescales and Prime Silences</subtitle>
     <instrument>String Quartet</instrument>
     <rights type="copyright">Dedicated to the public domain under The Unlicense (https://unlicense.org/)</rights>
@@ -2483,6 +2483,11 @@
           <slur number="1" type="stop" />
         </notations>
       </note>
+    </measure>
+    <measure number="109">
+      <barline location="right">
+        <bar-style>light-light</bar-style>
+      </barline>
     </measure>
   </part>
   <part id="P2">
@@ -5101,6 +5106,7 @@
         <voice>1</voice>
       </note>
     </measure>
+    <measure number="109" />
   </part>
   <part id="P3">
     <measure number="1">
@@ -7658,6 +7664,11 @@
         <voice>1</voice>
       </note>
     </measure>
+    <measure number="109">
+      <barline location="right">
+        <bar-style>light-light</bar-style>
+      </barline>
+    </measure>
   </part>
   <part id="P4">
     <measure number="1">
@@ -10019,5 +10030,6 @@
         <voice>1</voice>
       </note>
     </measure>
+    <measure number="109" />
   </part>
 </score-partwise>

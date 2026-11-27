@@ -85,7 +85,7 @@ def create_piece(
         "instrumentation": instrumentation,
         "license": "The Unlicense",
         "license_url": "https://unlicense.org/",
-        "master_prompt_version": "1.1",
+        "master_prompt_version": "1.2",
         "prompt_file": "prompt.md",
         "report_file": "report.md",
         "generator_script": None,
@@ -100,9 +100,8 @@ def create_piece(
                 "thinking": 0,
             },
             "pricing_per_1m": pricing_snapshot,
-            "cost_usd": 0.0,
-            "eur_per_usd": 0.92,
             "cost_eur": 0.0,
+            "environmental_impact": {},
         },
         "score_stats": {
             "duration_sec": 0.0,
@@ -126,13 +125,15 @@ def create_piece(
     header = render_header(
         title=title,
         subtitle=subtitle,
-        composer="Vibe Composing",
+        composer="Sebastian Adams",
+        date=today,
+        model=model,
         instrumentation=instrumentation,
         copyright_text=UNLICENSE_COPYRIGHT,
         tagline=UNLICENSE_COPYRIGHT,
     )
     starter_staff = render_staff(
-        music="\\tempo 4 = 84\n\\time 4/4\nc'4 d' e' f' | g'2 e' | c'1 \\bar \"|.\"",
+        music="\\tempo 4 = 84\n\\time 4/4\nc'4 d' e' f' | g'2 e' | c'1 \\bar \"||\"",
         name=instrumentation,
         midi_instrument="acoustic grand",
     )
