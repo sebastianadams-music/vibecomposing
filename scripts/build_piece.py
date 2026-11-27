@@ -332,7 +332,10 @@ def build_piece(
     score_stats = metadata.setdefault("score_stats", {})
     score_stats["duration_sec"] = midi_info["duration_sec"]
     score_stats["measures"] = max((m["measure"] for m in measures_list), default=0)
-    score_stats["num_parts"] = midi_info["num_parts"]
+    if "num_parts_override" in score_stats and score_stats["num_parts_override"] is not None:
+        score_stats["num_parts"] = int(score_stats["num_parts_override"])
+    else:
+        score_stats["num_parts"] = midi_info["num_parts"]
     score_stats["note_count"] = midi_info["note_count"]
     score_stats["tempo_changes"] = midi_info["tempo_changes"]
     score_stats["meter_changes"] = midi_info["meter_changes"]

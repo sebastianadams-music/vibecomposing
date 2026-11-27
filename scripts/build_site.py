@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import html
 import json
 import re
@@ -172,7 +173,8 @@ def _collect_piece_scripts(piece_dir: Path, metadata: dict[str, Any]) -> list[di
     return scripts_out
 
 
-def _render_index_html(catalog: dict[str, Any]) -> str:
+def _render_index_html(catalog: dict[str, Any], asset_version: str = "") -> str:
+    v_qs = f"?v={asset_version}" if asset_version else ""
     pieces = catalog["pieces"]
     stats = catalog["totals"]
 
@@ -240,7 +242,7 @@ uv run python scripts/build_site.py</code></pre>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Vibe Composing — Acoustic Music Scored Through Prompts</title>
-  <link rel="stylesheet" href="assets/styles.css">
+  <link rel="stylesheet" href="assets/styles.css{v_qs}">
 </head>
 <body>
   <header class="site-header">
@@ -312,7 +314,9 @@ def _render_piece_html(
     metadata: dict[str, Any],
     report_html: str = "",
     composer_html: str = "",
+    asset_version: str = "",
 ) -> str:
+    v_qs = f"?v={asset_version}" if asset_version else ""
     slug = html.escape(metadata["slug"])
     title = html.escape(metadata["title"])
     subtitle = html.escape(metadata.get("subtitle") or "")
@@ -376,7 +380,7 @@ def _render_piece_html(
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{title} — Vibe Composing</title>
-  <link rel="stylesheet" href="../../assets/styles.css">
+  <link rel="stylesheet" href="../../assets/styles.css{v_qs}">
 </head>
 <body class="piece-page">
   <header class="site-header compact">
@@ -524,7 +528,7 @@ def _render_piece_html(
     </div>
   </footer>
 
-  <script src="../../assets/app.js"></script>
+  <script src="../../assets/app.js{v_qs}"></script>
 </body>
 </html>
 """
@@ -552,6 +556,9 @@ def build_site(
     (dist_dir / ".nojekyll").write_text("", encoding="utf-8")
     shutil.copy2(WEB_DIR / "styles.css", dist_dir / "assets" / "styles.css")
     shutil.copy2(WEB_DIR / "app.js", dist_dir / "assets" / "app.js")
+    asset_hash = hashlib.sha256(
+        (WEB_DIR / "styles.css").read_bytes() + (WEB_DIR / "app.js").read_bytes()
+    ).hexdigest()[:8]
 
     catalog_pieces: list[dict[str, Any]] = []
     total_duration_sec = 0.0
@@ -611,6 +618,7 @@ def build_site(
                 metadata,
                 report_html=report_html,
                 composer_html=composer_html,
+                asset_version=asset_hash,
             ),
             encoding="utf-8",
         )
@@ -658,7 +666,7 @@ def build_site(
     }
 
     (dist_dir / "data" / "catalog.json").write_text(json.dumps(catalog, indent=2) + "\n", encoding="utf-8")
-    (dist_dir / "index.html").write_text(_render_index_html(catalog), encoding="utf-8")
+    (dist_dir / "index.html").write_text(_render_index_html(catalog, asset_version=asset_hash), encoding="utf-8")
     return catalog
 
 
