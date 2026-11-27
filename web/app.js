@@ -1,0 +1,433 @@
+(function () {
+  "use strict";
+
+  const audio = document.getElementById("piece-audio");
+  if (!audio) return; // Only run on piece detail pages.
+
+  const playBtn = document.getElementById("play-btn");
+  const backBtn = document.getElementById("back-btn");
+  const fwdBtn = document.getElementById("fwd-btn");
+  const seekSlider = document.getElementById("seek-slider");
+  const timeReadout = document.getElementById("time-readout");
+  const barReadout = document.getElementById("bar-readout");
+  const speedSelect = document.getElementById("speed-select");
+  const zoomSlider = document.getElementById("zoom-slider");
+  const autoscrollToggle = document.getElementById("autoscroll-toggle");
+  const viewport = document.getElementById("score-viewport");
+  const stage = document.getElementById("score-stage");
+  const svgHost = document.getElementById("score-svg-host");
+  const playhead = document.getElementById("playhead");
+
+  const promptBody = document.getElementById("prompt-body");
+  const scriptSelect = document.getElementById("script-select");
+  const scriptPrev = document.getElementById("script-prev");
+  const scriptNext = document.getElementById("script-next");
+  const scriptCopy = document.getElementById("script-copy");
+  const scriptPathLabel = document.getElementById("script-path-label");
+  const scriptCode = document.getElementById("script-code");
+
+  let syncData = { duration_sec: 0, tempo_map: [], measures: [] };
+  let anchorPoints = []; // [{ timeSec, normX, measure }]
+  let baseSvgWidth = 1000;
+  let baseSvgHeight = 200;
+  let zoomPct = 100;
+  let rafId = null;
+  let scriptsList = [];
+  let userDraggingScroll = false;
+
+  function formatTime(sec) {
+    const s = Math.max(0, Math.floor(sec || 0));
+    const mins = Math.floor(s / 60);
+    const rem = s % 60;
+    return mins + ":" + String(rem).padStart(2, "0");
+  }
+
+  function escapeHtml(text) {
+    return text
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
+
+  function highlightPython(source) {
+    const keywords = new Set([
+      "False", "None", "True", "and", "as", "assert", "async", "await",
+      "break", "class", "continue", "def", "del", "elif", "else", "except",
+      "finally", "for", "from", "global", "if", "import", "in", "is",
+      "lambda", "nonlocal", "not", "or", "pass", "raise", "return", "try",
+      "while", "with", "yield"
+    ]);
+    const tokenRe = /(#[^\n]*|"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b\d+(?:\.\d+)?\b|\b[A-Za-z_][A-Za-z0-9_]*\b)/g;
+    let out = "";
+    let last = 0;
+    let prevWord = "";
+    let match;
+    while ((match = tokenRe.exec(source)) !== null) {
+      out += escapeHtml(source.slice(last, match.index));
+      const tok = match[0];
+      if (tok.startsWith("#")) {
+        out += '<span class="tok-com">' + escapeHtml(tok) + "</span>";
+      } else if (tok.startsWith('"') || tok.startsWith("'")) {
+        out += '<span class="tok-str">' + escapeHtml(tok) + "</span>";
+      } else if (/^\d/.test(tok)) {
+        out += '<span class="tok-num">' + escapeHtml(tok) + "</span>";
+      } else if (keywords.has(tok)) {
+        out += '<span class="tok-kw">' + escapeHtml(tok) + "</span>";
+        prevWord = tok;
+        last = tokenRe.lastIndex;
+        continue;
+      } else if (prevWord === "def" || prevWord === "class") {
+        out += '<span class="tok-def">' + escapeHtml(tok) + "</span>";
+      } else {
+        out += escapeHtml(tok);
+      }
+      prevWord = "";
+      last = tokenRe.lastIndex;
+    }
+    out += escapeHtml(source.slice(last));
+    return out;
+  }
+
+  function momentToTimeSec(moment) {
+    const map = syncData.tempo_map || [];
+    if (!map.length) {
+      const dur = syncData.duration_sec || audio.duration || 1;
+      const tot = syncData.total_moments || 1;
+      return (moment / tot) * dur;
+    }
+    let idx = 0;
+    for (let i = 0; i < map.length; i++) {
+      if (map[i].moment <= moment) idx = i;
+      else break;
+    }
+    const seg = map[idx];
+    const deltaMoments = Math.max(0, moment - seg.moment);
+    const secPerWhole = (4 * 60) / (seg.bpm || 120);
+    return seg.time_sec + deltaMoments * secPerWhole;
+  }
+
+  function parseFraction(str) {
+    if (!str) return null;
+    if (str.includes("/")) {
+      const parts = str.split("/");
+      const num = parseFloat(parts[0]);
+      const den = parseFloat(parts[1]);
+      if (Number.isFinite(num) && Number.isFinite(den) && den !== 0) {
+        return num / den;
+      }
+      return null;
+    }
+    const val = parseFloat(str);
+    return Number.isFinite(val) ? val : null;
+  }
+
+  function buildAnchorsFromSvg(svgEl) {
+    const viewBox = svgEl.viewBox && svgEl.viewBox.baseVal;
+    if (viewBox && viewBox.width > 0) {
+      baseSvgWidth = viewBox.width * 3.8;
+      baseSvgHeight = viewBox.height * 3.8;
+    } else {
+      const rect = svgEl.getBoundingClientRect();
+      baseSvgWidth = rect.width || 1200;
+      baseSvgHeight = rect.height || 220;
+    }
+    applyZoom();
+
+    const svgRect = svgEl.getBoundingClientRect();
+    const width = svgRect.width || 1;
+    const rawMap = new Map();
+
+    const tagged = svgEl.querySelectorAll("[data-moment]");
+    tagged.forEach((el) => {
+      const mom = parseFraction(el.getAttribute("data-moment"));
+      if (mom === null) return;
+      const r = el.getBoundingClientRect();
+      if (!r || (r.width === 0 && r.height === 0)) return;
+      const normX = Math.max(0, Math.min(1, (r.left - svgRect.left) / width));
+      const measure = parseInt(el.getAttribute("data-measure") || "1", 10) || 1;
+      const key = mom.toFixed(6);
+      if (!rawMap.has(key) || normX < rawMap.get(key).normX) {
+        rawMap.set(key, { moment: mom, normX, measure });
+      }
+    });
+
+    const sorted = Array.from(rawMap.values()).sort((a, b) => a.moment - b.moment);
+    const points = [];
+    let maxX = 0;
+    const totalDur = syncData.duration_sec || audio.duration || 1;
+
+    sorted.forEach((item) => {
+      const x = Math.max(maxX, item.normX);
+      maxX = x;
+      points.push({
+        timeSec: momentToTimeSec(item.moment),
+        normX: x,
+        measure: item.measure,
+      });
+    });
+
+    if (points.length === 0) {
+      anchorPoints = [
+        { timeSec: 0, normX: 0, measure: 1 },
+        { timeSec: totalDur, normX: 1, measure: 1 },
+      ];
+      return;
+    }
+
+    if (points[0].timeSec > 0) {
+      points.unshift({ timeSec: 0, normX: Math.max(0, points[0].normX * 0.5), measure: 1 });
+    }
+    const last = points[points.length - 1];
+    if (last.timeSec < totalDur) {
+      points.push({
+        timeSec: totalDur,
+        normX: Math.min(1, Math.max(last.normX, 0.985)),
+        measure: last.measure,
+      });
+    }
+    anchorPoints = points;
+  }
+
+  function applyZoom() {
+    const svgEl = svgHost.querySelector("svg");
+    if (!svgEl) return;
+    const scale = zoomPct / 100;
+    const targetW = Math.round(baseSvgWidth * scale);
+    const targetH = Math.round(baseSvgHeight * scale);
+    svgEl.style.width = targetW + "px";
+    svgEl.style.height = targetH + "px";
+    stage.style.width = targetW + "px";
+  }
+
+  function timeToState(t) {
+    if (!anchorPoints.length) return { normX: 0, measure: 1 };
+    if (t <= anchorPoints[0].timeSec) return anchorPoints[0];
+    const last = anchorPoints[anchorPoints.length - 1];
+    if (t >= last.timeSec) return last;
+
+    let lo = 0;
+    let hi = anchorPoints.length - 1;
+    while (lo + 1 < hi) {
+      const mid = (lo + hi) >> 1;
+      if (anchorPoints[mid].timeSec <= t) lo = mid;
+      else hi = mid;
+    }
+    const a = anchorPoints[lo];
+    const b = anchorPoints[hi];
+    const span = b.timeSec - a.timeSec;
+    const frac = span > 0 ? (t - a.timeSec) / span : 0;
+    return {
+      normX: a.normX + frac * (b.normX - a.normX),
+      measure: a.measure,
+    };
+  }
+
+  function normXToTime(normX) {
+    if (!anchorPoints.length) return 0;
+    if (normX <= anchorPoints[0].normX) return anchorPoints[0].timeSec;
+    const last = anchorPoints[anchorPoints.length - 1];
+    if (normX >= last.normX) return last.timeSec;
+
+    for (let i = 0; i < anchorPoints.length - 1; i++) {
+      const a = anchorPoints[i];
+      const b = anchorPoints[i + 1];
+      if (normX >= a.normX && normX <= b.normX) {
+        const span = b.normX - a.normX;
+        const frac = span > 0 ? (normX - a.normX) / span : 0;
+        return a.timeSec + frac * (b.timeSec - a.timeSec);
+      }
+    }
+    return 0;
+  }
+
+  function updateVisuals(autoScroll) {
+    const dur = audio.duration || syncData.duration_sec || 1;
+    const cur = audio.currentTime || 0;
+    const state = timeToState(cur);
+    const svgEl = svgHost.querySelector("svg");
+    const width = svgEl ? svgEl.getBoundingClientRect().width : stage.clientWidth;
+    const px = state.normX * width;
+
+    playhead.style.transform = "translateX(" + px.toFixed(1) + "px)";
+    timeReadout.textContent = formatTime(cur) + " / " + formatTime(dur);
+    barReadout.textContent = "Bar " + state.measure;
+    seekSlider.value = String(Math.round((cur / dur) * 1000));
+
+    if (autoScroll && autoscrollToggle.checked && !userDraggingScroll) {
+      const targetScroll = Math.max(0, px - viewport.clientWidth * 0.28);
+      viewport.scrollLeft += (targetScroll - viewport.scrollLeft) * 0.18;
+    }
+  }
+
+  function tick() {
+    updateVisuals(true);
+    if (!audio.paused && !audio.ended) {
+      rafId = requestAnimationFrame(tick);
+    } else {
+      playBtn.textContent = "Play";
+      rafId = null;
+    }
+  }
+
+  function togglePlay() {
+    if (audio.paused) {
+      audio.play().then(() => {
+        playBtn.textContent = "Pause";
+        if (!rafId) rafId = requestAnimationFrame(tick);
+      }).catch(() => {});
+    } else {
+      audio.pause();
+      playBtn.textContent = "Play";
+    }
+  }
+
+  function renderScriptAt(index) {
+    if (!scriptsList.length) {
+      scriptSelect.innerHTML = '<option value="">No Python scripts used</option>';
+      scriptSelect.disabled = true;
+      scriptPrev.disabled = true;
+      scriptNext.disabled = true;
+      scriptCopy.disabled = true;
+      scriptPathLabel.textContent = "This piece was scored directly in LilyPond without Python generator scripts.";
+      scriptCode.textContent = "# No Python scripts were used for this piece.";
+      return;
+    }
+    const idx = Math.max(0, Math.min(scriptsList.length - 1, index));
+    scriptSelect.value = String(idx);
+    const item = scriptsList[idx];
+    scriptPathLabel.textContent = item.repo_path + " (" + item.scope + ")";
+    scriptCode.innerHTML = highlightPython(item.code);
+  }
+
+  function populateScripts(scripts) {
+    const raw = scripts || [];
+    scriptsList = [
+      ...raw.filter((s) => s.scope !== "shared"),
+      ...raw.filter((s) => s.scope === "shared"),
+    ];
+    scriptSelect.innerHTML = "";
+    if (!scriptsList.length) {
+      renderScriptAt(0);
+      return;
+    }
+
+    const pieceGroup = document.createElement("optgroup");
+    pieceGroup.label = "Piece Scripts";
+    const sharedGroup = document.createElement("optgroup");
+    sharedGroup.label = "Shared vibe_lib Helpers";
+
+    scriptsList.forEach((s, idx) => {
+      const opt = document.createElement("option");
+      opt.value = String(idx);
+      opt.textContent = s.label;
+      if (s.scope === "shared") sharedGroup.appendChild(opt);
+      else pieceGroup.appendChild(opt);
+    });
+
+    if (pieceGroup.children.length) scriptSelect.appendChild(pieceGroup);
+    if (sharedGroup.children.length) scriptSelect.appendChild(sharedGroup);
+    renderScriptAt(0);
+  }
+
+  playBtn.addEventListener("click", togglePlay);
+  backBtn.addEventListener("click", () => {
+    audio.currentTime = Math.max(0, audio.currentTime - 5);
+    updateVisuals(true);
+  });
+  fwdBtn.addEventListener("click", () => {
+    const dur = audio.duration || syncData.duration_sec || 0;
+    audio.currentTime = Math.min(dur, audio.currentTime + 5);
+    updateVisuals(true);
+  });
+  seekSlider.addEventListener("input", () => {
+    const dur = audio.duration || syncData.duration_sec || 1;
+    audio.currentTime = (Number(seekSlider.value) / 1000) * dur;
+    updateVisuals(true);
+  });
+  speedSelect.addEventListener("change", () => {
+    audio.playbackRate = Number(speedSelect.value) || 1;
+  });
+  zoomSlider.addEventListener("input", () => {
+    zoomPct = Number(zoomSlider.value) || 100;
+    applyZoom();
+    updateVisuals(false);
+  });
+
+  viewport.addEventListener("mousedown", () => { userDraggingScroll = true; });
+  window.addEventListener("mouseup", () => { userDraggingScroll = false; });
+
+  viewport.addEventListener("click", (evt) => {
+    const svgEl = svgHost.querySelector("svg");
+    if (!svgEl) return;
+    const rect = svgEl.getBoundingClientRect();
+    if (!rect.width) return;
+    const normX = Math.max(0, Math.min(1, (evt.clientX - rect.left) / rect.width));
+    audio.currentTime = normXToTime(normX);
+    updateVisuals(false);
+  });
+
+  document.addEventListener("keydown", (evt) => {
+    const tag = (evt.target && evt.target.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "select" || tag === "textarea") return;
+    if (evt.code === "Space") {
+      evt.preventDefault();
+      togglePlay();
+    } else if (evt.code === "ArrowLeft") {
+      evt.preventDefault();
+      audio.currentTime = Math.max(0, audio.currentTime - 5);
+      updateVisuals(true);
+    } else if (evt.code === "ArrowRight") {
+      evt.preventDefault();
+      const dur = audio.duration || syncData.duration_sec || 0;
+      audio.currentTime = Math.min(dur, audio.currentTime + 5);
+      updateVisuals(true);
+    }
+  });
+
+  scriptSelect.addEventListener("change", () => {
+    renderScriptAt(Number(scriptSelect.value) || 0);
+  });
+  scriptPrev.addEventListener("click", () => {
+    if (!scriptsList.length) return;
+    const cur = Number(scriptSelect.value) || 0;
+    const next = (cur - 1 + scriptsList.length) % scriptsList.length;
+    renderScriptAt(next);
+  });
+  scriptNext.addEventListener("click", () => {
+    if (!scriptsList.length) return;
+    const cur = Number(scriptSelect.value) || 0;
+    const next = (cur + 1) % scriptsList.length;
+    renderScriptAt(next);
+  });
+  scriptCopy.addEventListener("click", () => {
+    const cur = Number(scriptSelect.value) || 0;
+    const item = scriptsList[cur];
+    if (!item || !navigator.clipboard) return;
+    navigator.clipboard.writeText(item.code).then(() => {
+      scriptCopy.textContent = "Copied";
+      setTimeout(() => { scriptCopy.textContent = "Copy"; }, 1200);
+    }).catch(() => {});
+  });
+
+  audio.addEventListener("loadedmetadata", () => updateVisuals(false));
+  audio.addEventListener("ended", () => { playBtn.textContent = "Play"; });
+
+  Promise.all([
+    fetch("piece-data.json").then((r) => r.json()),
+    fetch("sync.json").then((r) => r.json()),
+    fetch("score.scroll.svg").then((r) => r.text()),
+  ]).then(([pieceData, sync, svgText]) => {
+    syncData = sync || syncData;
+    promptBody.textContent = (pieceData.prompt || "").trim() || "No prompt recorded.";
+    populateScripts(pieceData.scripts || []);
+
+    svgHost.innerHTML = svgText;
+    const svgEl = svgHost.querySelector("svg");
+    if (svgEl) {
+      buildAnchorsFromSvg(svgEl);
+      updateVisuals(false);
+    }
+  }).catch((err) => {
+    svgHost.innerHTML = '<p class="muted">Failed to load score assets: ' + escapeHtml(String(err)) + "</p>";
+  });
+})();

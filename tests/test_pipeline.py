@@ -1,0 +1,168 @@
+"""End-to-end smoke tests for the Vibe Composing piece and static site pipelines."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO_ROOT / "scripts"))
+
+from build_piece import build_piece  # noqa: E402
+from build_site import build_site  # noqa: E402
+from new_piece import create_piece  # noqa: E402
+
+
+def test_end_to_end_piece_and_site_build(tmp_path: Path) -> None:
+    pieces_dir = tmp_path / "pieces"
+    pieces_dir.mkdir()
+    dist_dir = tmp_path / "dist"
+
+    # 1. Scaffold a temporary piece
+    piece_dir = create_piece(
+        slug="smoke-duet",
+        title="Smoke Test Duet",
+        instrumentation="Flute and Violoncello",
+        subtitle="Automated verification study",
+        model="gemini-2.5-pro",
+        pieces_dir=pieces_dir,
+    )
+    assert piece_dir.name == "001-smoke-duet"
+
+    # 2. Populate verbatim prompt and token usage
+    (piece_dir / "prompt.md").write_text(
+        "Compose a short two-bar-plus acoustic duet for flute and cello with a tempo change.",
+        encoding="utf-8",
+    )
+    meta = json.loads((piece_dir / "metadata.json").read_text(encoding="utf-8"))
+    meta["ai"]["tokens"] = {
+        "input": 12000,
+        "cached_input": 4000,
+        "output": 3500,
+        "thinking": 1500,
+    }
+    meta["generator_script"] = "scripts/generate.py"
+    (piece_dir / "metadata.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+
+    # 3. Write a Python generator script importing vibe_lib
+    gen_script = """\"\"\"Generate Smoke Test Duet using vibe_lib.\"\"\"
+
+from pathlib import Path
+from vibe_lib.lily import render_header, render_score, render_staff, write_lilypond
+
+def main() -> None:
+    header = render_header(
+        title="Smoke Test Duet",
+        subtitle="Automated verification study",
+        instrumentation="Flute and Violoncello",
+    )
+    flute = render_staff(
+        music=(
+            '\\\\tempo "Andante" 4 = 72\\n'
+            "\\\\time 4/4\\n"
+            "c''4 d'' e'' g'' | a''2 g'' |\\n"
+            '\\\\tempo "Allegretto" 4 = 108\\n'
+            "f''4 e'' d'' c'' | d''1 \\\\bar \\\"|.\\\""
+        ),
+        name="Flute",
+        short_name="Fl.",
+        midi_instrument="flute",
+        clef="treble",
+    )
+    cello = render_staff(
+        music=(
+            "\\\\time 4/4\\n"
+            "c2 g | f2 c' |\\n"
+            "d4 f g2 | c1 \\\\bar \\\"|.\\\""
+        ),
+        name="Violoncello",
+        short_name="Vc.",
+        midi_instrument="cello",
+        clef="bass",
+    )
+    ly_text = render_score(staves=[flute, cello], header=header)
+    write_lilypond(Path(__file__).resolve().parent.parent / "score.ly", ly_text)
+
+if __name__ == "__main__":
+    main()
+"""
+    (piece_dir / "scripts" / "generate.py").write_text(gen_script, encoding="utf-8")
+
+    # 4. Run full piece build
+    updated_meta = build_piece(piece_dir)
+
+    pdf_file = piece_dir / "score.pdf"
+    midi_file = piece_dir / "score.midi"
+    svg_file = piece_dir / "score.scroll.svg"
+    sync_file = piece_dir / "sync.json"
+    xml_file = piece_dir / "score.musicxml"
+    mp3_file = piece_dir / "score.mp3"
+
+    for f in (pdf_file, midi_file, svg_file, sync_file, xml_file, mp3_file):
+        assert f.is_file() and f.stat().st_size > 0, f"Missing or empty output: {f}"
+
+    assert pdf_file.read_bytes().startswith(b"%PDF-")
+
+    svg_text = svg_file.read_text(encoding="utf-8")
+    assert "data-moment=" in svg_text
+    assert "data-measure=" in svg_text
+    assert '"LilyPond Serif"' not in svg_text
+
+    sync = json.loads(sync_file.read_text(encoding="utf-8"))
+    assert sync["duration_sec"] > 5.0
+    assert len(sync["tempo_map"]) >= 2
+    bpms = [round(t["bpm"]) for t in sync["tempo_map"]]
+    assert 72 in bpms and 108 in bpms
+
+    xml_root = ET.parse(xml_file).getroot()
+    assert xml_root.tag in ("score-partwise", "score-timewise")
+
+    probe = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "json", str(mp3_file)],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    probe_dur = float(json.loads(probe.stdout)["format"]["duration"])
+    assert probe_dur > 5.0
+
+    assert "scripts/generate.py" in updated_meta["scripts_used"]
+    assert "shared/python/vibe_lib/lily.py" in updated_meta["scripts_used"]
+    assert updated_meta["ai"]["cost_usd"] > 0
+    assert updated_meta["human_estimate"]["hours_mid"] > 0
+    assert updated_meta["human_estimate"]["pay_usd_mid"] > 0
+    assert updated_meta["human_estimate"]["pay_eur_mid"] > 0
+
+    # 5. Build static site from temp pieces dir
+    catalog = build_site(pieces_dir=pieces_dir, dist_dir=dist_dir)
+    assert catalog["totals"]["piece_count"] == 1
+    assert (dist_dir / "CNAME").read_text(encoding="utf-8").strip() == "vibecomposing.sebastianadams.net"
+    assert (dist_dir / "index.html").is_file()
+
+    out_piece = dist_dir / "pieces" / "001-smoke-duet"
+    assert (out_piece / "score.pdf").is_file()
+    assert (out_piece / "score.mp3").is_file()
+    assert (out_piece / "score.scroll.svg").is_file()
+    piece_html = (out_piece / "index.html").read_text(encoding="utf-8")
+    assert 'href="score.pdf"' in piece_html
+    assert "Download PDF" in piece_html
+
+    piece_data = json.loads((out_piece / "piece-data.json").read_text(encoding="utf-8"))
+    script_ids = [s["id"] for s in piece_data["scripts"]]
+    assert "scripts/generate.py" in script_ids
+    assert "shared/python/vibe_lib/lily.py" in script_ids
+
+
+def test_empty_catalog_site_build(tmp_path: Path) -> None:
+    empty_pieces = tmp_path / "empty_pieces"
+    empty_pieces.mkdir()
+    dist_dir = tmp_path / "dist_empty"
+
+    catalog = build_site(pieces_dir=empty_pieces, dist_dir=dist_dir)
+    assert catalog["totals"]["piece_count"] == 0
+    index_html = (dist_dir / "index.html").read_text(encoding="utf-8")
+    assert "No Pieces Published Yet" in index_html
+    assert (dist_dir / "CNAME").is_file()

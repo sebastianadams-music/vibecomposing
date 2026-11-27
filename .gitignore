@@ -1,0 +1,10 @@
+.venv/
+.soundfonts/
+dist/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+*.wav
+.DS_Store
+.tmp/
