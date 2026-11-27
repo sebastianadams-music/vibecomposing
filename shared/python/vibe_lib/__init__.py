@@ -3,6 +3,7 @@
 from vibe_lib.lily import (
     UNLICENSE_COPYRIGHT,
     render_header,
+    render_piano_staff,
     render_score,
     render_staff,
     render_staff_group,
@@ -36,6 +37,7 @@ __all__ = [
     "normalize_timeline",
     "palindromize",
     "render_header",
+    "render_piano_staff",
     "render_score",
     "render_staff",
     "render_staff_group",

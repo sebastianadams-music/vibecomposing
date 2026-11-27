@@ -95,6 +95,34 @@ def render_staff_group(
     return f"\\new {group_type} <<\n    {inner}\n  >>"
 
 
+def render_piano_staff(
+    right_music: str,
+    left_music: str,
+    name: str = "Piano",
+    short_name: str = "Pno.",
+    midi_instrument: str = "acoustic grand",
+) -> str:
+    """Render a two-staff LilyPond PianoStaff with treble RH and bass LH."""
+    rh_lines = "\n".join(f"      {line}" if line.strip() else "" for line in right_music.strip().splitlines())
+    lh_lines = "\n".join(f"      {line}" if line.strip() else "" for line in left_music.strip().splitlines())
+    return (
+        f"\\new PianoStaff \\with {{\n"
+        f'    instrumentName = "{_escape_ly_string(name)}"\n'
+        f'    shortInstrumentName = "{_escape_ly_string(short_name)}"\n'
+        f'    midiInstrument = "{_escape_ly_string(midi_instrument)}"\n'
+        f"  }} <<\n"
+        f"    \\new Staff {{\n"
+        f"      \\clef treble\n"
+        f"{rh_lines}\n"
+        f"    }}\n"
+        f"    \\new Staff {{\n"
+        f"      \\clef bass\n"
+        f"{lh_lines}\n"
+        f"    }}\n"
+        f"  >>"
+    )
+
+
 def render_score(
     staves: Iterable[str],
     header: str = "",

@@ -1,0 +1,80 @@
+{
+  "id": "004-phase-ignition",
+  "slug": "004-phase-ignition",
+  "number": 4,
+  "title": "Phase Ignition",
+  "subtitle": "Minimalist Study for Two Pianos, Vibraphone, and Electric Guitar",
+  "date": "2026-11-27",
+  "instrumentation": "2 Pianos, Vibraphone, Electric Guitar (dist.)",
+  "license": "The Unlicense",
+  "license_url": "https://unlicense.org/",
+  "master_prompt_version": "1.2",
+  "prompt_file": "prompt.md",
+  "report_file": "report.md",
+  "generator_script": "scripts/generate.py",
+  "scripts_used": [
+    "scripts/generate.py",
+    "shared/python/vibe_lib/lily.py",
+    "shared/python/vibe_lib/pitch.py",
+    "shared/python/vibe_lib/rhythm.py"
+  ],
+  "ai": {
+    "model": "gemini-2.5-pro",
+    "provider": "Google",
+    "generation_time_sec": 240,
+    "tokens": {
+      "input": 22400,
+      "cached_input": 11200,
+      "output": 5800,
+      "thinking": 2600
+    },
+    "token_tracking_note": "Estimated session token usage for vibe_lib chord/PianoStaff extensions, minimalist generator design, engraving, and report.",
+    "pricing_per_1m": {
+      "input": 1.15,
+      "cached_input": 0.2875,
+      "output": 9.2,
+      "source_date": "2026-11-27",
+      "matched_model": "gemini-2.5-pro"
+    },
+    "cost_eur": 0.10626,
+    "environmental_impact": {
+      "energy_wh": 13.89,
+      "co2_grams": 5.28,
+      "water_ml": 34.7,
+      "methodology_summary": "Approximate inference footprint derived from reported token counts (0.15 Wh/1k input, 0.04 Wh/1k cached, 1.20 Wh/1k output/thinking), 380 g CO2e/kWh global grid average, and 2.5 mL/Wh data-centre cooling water."
+    }
+  },
+  "score_stats": {
+    "duration_sec": 360.0,
+    "measures": 240,
+    "num_parts": 4,
+    "num_parts_override": 4,
+    "note_count": 5668,
+    "tempo_changes": 0,
+    "meter_changes": 0,
+    "complexity_multiplier": 1.4
+  },
+  "human_estimate": {
+    "ensemble_category": "chamber_small",
+    "ensemble_label": "Small chamber (4-6 parts)",
+    "duration_min": 6.0,
+    "num_parts": 4,
+    "complexity_multiplier": 1.4,
+    "hours_low": 71.4,
+    "hours_mid": 88.2,
+    "hours_high": 105.0,
+    "pay_eur_low": 3864.0,
+    "pay_eur_mid": 5418.0,
+    "pay_eur_high": 6972.0,
+    "methodology_summary": "Estimates reflect a professional acoustic composer conceiving, sketching, orchestrating, engraving/proofreading, and delivering a finished score and parts. Formula: hours = (base_setup_hours + duration_min * hours_per_min) * complexity_multiplier; pay_eur = duration_min * eur_per_min * complexity_multiplier (with a minimum commissioning floor equivalent to 1.0 minute at the category rate).",
+    "human_to_ai_cost_ratio": 50988.1
+  },
+  "build": {
+    "built_at": "2026-11-27T23:17:03+00:00",
+    "lilypond_version": "2.24.4",
+    "musicxml_converter": "python-ly",
+    "musicxml_warning": null,
+    "soundfont": "MuseScore_General.sf3",
+    "svg_sync_markers": 11479
+  }
+}
