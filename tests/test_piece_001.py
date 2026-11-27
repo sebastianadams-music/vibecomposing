@@ -64,6 +64,10 @@ def test_piece_001_outputs_and_invariants() -> None:
     assert "Estimated energy" in piece_html
     assert "&euro;" in piece_html and "$" not in piece_html and "USD" not in piece_html
     assert "&euro;" in index_html and "$" not in index_html and "USD" not in index_html
+    assert 'data-rating-slug="001-speculum-aureum"' in index_html
+    assert 'data-rating-slug="002-an-raibh-tu-ag-an-gcarraig"' in index_html
+    assert 'data-rating-slug="003-eamonn-an-chnoic"' in index_html
+    assert "assets/app.js?v=" in index_html
 
     piece_data = json.loads((dist_piece / "piece-data.json").read_text(encoding="utf-8"))
     script_ids = {s["id"] for s in piece_data["scripts"]}

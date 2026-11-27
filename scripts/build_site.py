@@ -209,6 +209,7 @@ def _render_index_html(catalog: dict[str, Any], asset_version: str = "") -> str:
                 if scripts_count > 0
                 else ""
             )
+            card_stars = "".join('<span class="star-icon">&#9733;</span>' for _ in range(5))
             cards_html.append(
                 f"""
       <article class="piece-card">
@@ -220,6 +221,10 @@ def _render_index_html(catalog: dict[str, Any], asset_version: str = "") -> str:
         </div>
         <h2><a href="pieces/{slug}/">{title}</a></h2>
         <p class="piece-inst">{inst}</p>
+        <div class="card-rating" data-rating-slug="{slug}" aria-label="Current rating">
+          <span class="card-stars" aria-hidden="true">{card_stars}</span>
+          <span class="rating-summary">(0 ratings)</span>
+        </div>
         <div class="pill-row">
           <span class="pill">{model}</span>
           <span class="pill">AI {ai_cost}</span>
@@ -318,6 +323,7 @@ uv run python scripts/build_site.py</code></pre>
       <span><a href="data/catalog.json">catalog.json</a></span>
     </div>
   </footer>
+  <script src="assets/app.js{v_qs}"></script>
 </body>
 </html>
 """

@@ -504,6 +504,28 @@ a:hover {
   color: var(--muted);
 }
 
+.card-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.card-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+}
+
+.star-icon {
+  font-size: 1rem;
+  line-height: 1;
+  color: #d5cfc2;
+}
+
+.star-icon.is-active {
+  color: #c58b1f;
+}
+
 .subpanel-divider {
   height: 1px;
   background: var(--border);

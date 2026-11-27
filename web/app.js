@@ -1,8 +1,82 @@
 (function () {
   "use strict";
 
+  const RATING_NS = "vibecomposing.sebastianadams.net";
+
+  function readLocalBuckets(slug) {
+    try {
+      const raw = localStorage.getItem("vc_ratings_" + slug);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length === 5) {
+          return parsed.map((n) => Math.max(0, Number(n) || 0));
+        }
+      }
+    } catch (_) {}
+    return [0, 0, 0, 0, 0];
+  }
+
+  function writeLocalBuckets(slug, buckets) {
+    try {
+      localStorage.setItem("vc_ratings_" + slug, JSON.stringify(buckets));
+    } catch (_) {}
+  }
+
+  function fetchBucketCount(slug, star) {
+    return fetch(
+      "https://abacus.jasoncameron.dev/get/" +
+        encodeURIComponent(RATING_NS) +
+        "/" +
+        encodeURIComponent(slug + "-s" + star)
+    ).then((resp) => {
+      if (resp.status === 404) return 0;
+      if (!resp.ok) throw new Error("HTTP " + resp.status);
+      return resp.json().then((d) => Number(d.value) || 0);
+    });
+  }
+
+  function loadRatingBuckets(slug) {
+    return Promise.all([1, 2, 3, 4, 5].map((s) => fetchBucketCount(slug, s)))
+      .then((counts) => {
+        writeLocalBuckets(slug, counts);
+        return counts;
+      })
+      .catch(() => readLocalBuckets(slug));
+  }
+
+  function computeRatingStats(buckets) {
+    const total = buckets.reduce((a, b) => a + b, 0);
+    const weighted = buckets.reduce((sum, count, idx) => sum + count * (idx + 1), 0);
+    const avg = total > 0 ? weighted / total : 0;
+    return { total, avg, rounded: Math.round(avg) };
+  }
+
+  function formatRatingSummary(stats) {
+    if (stats.total === 0) return "(0 ratings)";
+    if (stats.total === 1) return stats.avg.toFixed(1) + "/5 (1 rating)";
+    return stats.avg.toFixed(1) + "/5 (" + stats.total + " ratings)";
+  }
+
+  // Hydrate read-only star ratings on home page cards
+  const cardRatings = document.querySelectorAll(".card-rating[data-rating-slug]");
+  cardRatings.forEach((cardEl) => {
+    const slug = cardEl.getAttribute("data-rating-slug");
+    if (!slug) return;
+    const stars = Array.from(cardEl.querySelectorAll(".star-icon"));
+    const summaryEl = cardEl.querySelector(".rating-summary");
+    loadRatingBuckets(slug).then((buckets) => {
+      const stats = computeRatingStats(buckets);
+      stars.forEach((el, idx) => {
+        el.classList.toggle("is-active", idx + 1 <= stats.rounded);
+      });
+      if (summaryEl) {
+        summaryEl.textContent = formatRatingSummary(stats);
+      }
+    });
+  });
+
   const audio = document.getElementById("piece-audio");
-  if (!audio) return; // Only run on piece detail pages.
+  if (!audio) return; // Only run player logic on piece detail pages.
 
   const playBtn = document.getElementById("play-btn");
   const backBtn = document.getElementById("back-btn");
@@ -418,34 +492,11 @@
     const slug = ratingWidget.getAttribute("data-slug") || "piece";
     const starBtns = Array.from(ratingWidget.querySelectorAll(".star-btn"));
     const ratingSummary = document.getElementById("rating-summary");
-    const ns = "vibecomposing.sebastianadams.net";
-    const lsKey = "vc_ratings_" + slug;
     let buckets = [0, 0, 0, 0, 0];
 
-    function readLocalBuckets() {
-      try {
-        const raw = localStorage.getItem(lsKey);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed) && parsed.length === 5) {
-            return parsed.map((n) => Math.max(0, Number(n) || 0));
-          }
-        }
-      } catch (_) {}
-      return [0, 0, 0, 0, 0];
-    }
-
-    function writeLocalBuckets(next) {
-      try {
-        localStorage.setItem(lsKey, JSON.stringify(next));
-      } catch (_) {}
-    }
-
     function renderRating(hoverStars) {
-      const total = buckets.reduce((a, b) => a + b, 0);
-      const weighted = buckets.reduce((sum, count, idx) => sum + count * (idx + 1), 0);
-      const avg = total > 0 ? weighted / total : 0;
-      const lit = hoverStars > 0 ? hoverStars : Math.round(avg);
+      const stats = computeRatingStats(buckets);
+      const lit = hoverStars > 0 ? hoverStars : stats.rounded;
 
       starBtns.forEach((btn, idx) => {
         const starVal = idx + 1;
@@ -453,34 +504,13 @@
         btn.classList.toggle("is-active", hoverStars === 0 && starVal <= lit);
       });
 
-      if (total === 0) {
-        ratingSummary.textContent = "(0 ratings)";
-      } else if (total === 1) {
-        ratingSummary.textContent = avg.toFixed(1) + "/5 (1 rating)";
-      } else {
-        ratingSummary.textContent = avg.toFixed(1) + "/5 (" + total + " ratings)";
-      }
+      ratingSummary.textContent = formatRatingSummary(stats);
     }
 
-    function fetchBucket(star) {
-      return fetch("https://abacus.jasoncameron.dev/get/" + encodeURIComponent(ns) + "/" + encodeURIComponent(slug + "-s" + star))
-        .then((resp) => {
-          if (resp.status === 404) return 0;
-          if (!resp.ok) throw new Error("HTTP " + resp.status);
-          return resp.json().then((d) => Number(d.value) || 0);
-        });
-    }
-
-    Promise.all([1, 2, 3, 4, 5].map(fetchBucket))
-      .then((counts) => {
-        buckets = counts;
-        writeLocalBuckets(buckets);
-        renderRating(0);
-      })
-      .catch(() => {
-        buckets = readLocalBuckets();
-        renderRating(0);
-      });
+    loadRatingBuckets(slug).then((counts) => {
+      buckets = counts;
+      renderRating(0);
+    });
 
     starBtns.forEach((btn) => {
       const star = Number(btn.getAttribute("data-star")) || 1;
@@ -488,14 +518,19 @@
       btn.addEventListener("mouseleave", () => renderRating(0));
       btn.addEventListener("click", () => {
         buckets[star - 1] += 1;
-        writeLocalBuckets(buckets);
+        writeLocalBuckets(slug, buckets);
         renderRating(0);
-        fetch("https://abacus.jasoncameron.dev/hit/" + encodeURIComponent(ns) + "/" + encodeURIComponent(slug + "-s" + star))
+        fetch(
+          "https://abacus.jasoncameron.dev/hit/" +
+            encodeURIComponent(RATING_NS) +
+            "/" +
+            encodeURIComponent(slug + "-s" + star)
+        )
           .then((resp) => (resp.ok ? resp.json() : null))
           .then((data) => {
             if (data && typeof data.value === "number") {
               buckets[star - 1] = data.value;
-              writeLocalBuckets(buckets);
+              writeLocalBuckets(slug, buckets);
               renderRating(0);
             }
           })
