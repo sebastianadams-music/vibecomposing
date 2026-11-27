@@ -39,6 +39,11 @@ def calculate_ai_cost(tokens: dict[str, Any], pricing_per_1m: dict[str, Any]) ->
     return round(cost, 6)
 
 
+def usd_to_eur(amount_usd: float, eur_per_usd: float = 0.92) -> float:
+    """Convert a USD amount into Euro using the configured exchange rate."""
+    return round(float(amount_usd) * float(eur_per_usd), 6)
+
+
 def resolve_model_pricing(
     model_id: str,
     pricing_config: dict[str, Any] | None = None,

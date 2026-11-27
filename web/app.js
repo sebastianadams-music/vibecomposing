@@ -412,6 +412,98 @@
   audio.addEventListener("loadedmetadata", () => updateVisuals(false));
   audio.addEventListener("ended", () => { playBtn.textContent = "Play"; });
 
+  // Anonymous 5-star rating widget backed by Abacus counter API with localStorage fallback
+  const ratingWidget = document.getElementById("rating-widget");
+  if (ratingWidget) {
+    const slug = ratingWidget.getAttribute("data-slug") || "piece";
+    const starBtns = Array.from(ratingWidget.querySelectorAll(".star-btn"));
+    const ratingSummary = document.getElementById("rating-summary");
+    const ns = "vibecomposing.sebastianadams.net";
+    const lsKey = "vc_ratings_" + slug;
+    let buckets = [0, 0, 0, 0, 0];
+
+    function readLocalBuckets() {
+      try {
+        const raw = localStorage.getItem(lsKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length === 5) {
+            return parsed.map((n) => Math.max(0, Number(n) || 0));
+          }
+        }
+      } catch (_) {}
+      return [0, 0, 0, 0, 0];
+    }
+
+    function writeLocalBuckets(next) {
+      try {
+        localStorage.setItem(lsKey, JSON.stringify(next));
+      } catch (_) {}
+    }
+
+    function renderRating(hoverStars) {
+      const total = buckets.reduce((a, b) => a + b, 0);
+      const weighted = buckets.reduce((sum, count, idx) => sum + count * (idx + 1), 0);
+      const avg = total > 0 ? weighted / total : 0;
+      const lit = hoverStars > 0 ? hoverStars : Math.round(avg);
+
+      starBtns.forEach((btn, idx) => {
+        const starVal = idx + 1;
+        btn.classList.toggle("is-hover", hoverStars > 0 && starVal <= hoverStars);
+        btn.classList.toggle("is-active", hoverStars === 0 && starVal <= lit);
+      });
+
+      if (total === 0) {
+        ratingSummary.textContent = "(0 ratings)";
+      } else if (total === 1) {
+        ratingSummary.textContent = avg.toFixed(1) + "/5 (1 rating)";
+      } else {
+        ratingSummary.textContent = avg.toFixed(1) + "/5 (" + total + " ratings)";
+      }
+    }
+
+    function fetchBucket(star) {
+      return fetch("https://abacus.jasoncameron.dev/get/" + encodeURIComponent(ns) + "/" + encodeURIComponent(slug + "-s" + star))
+        .then((resp) => {
+          if (resp.status === 404) return 0;
+          if (!resp.ok) throw new Error("HTTP " + resp.status);
+          return resp.json().then((d) => Number(d.value) || 0);
+        });
+    }
+
+    Promise.all([1, 2, 3, 4, 5].map(fetchBucket))
+      .then((counts) => {
+        buckets = counts;
+        writeLocalBuckets(buckets);
+        renderRating(0);
+      })
+      .catch(() => {
+        buckets = readLocalBuckets();
+        renderRating(0);
+      });
+
+    starBtns.forEach((btn) => {
+      const star = Number(btn.getAttribute("data-star")) || 1;
+      btn.addEventListener("mouseenter", () => renderRating(star));
+      btn.addEventListener("mouseleave", () => renderRating(0));
+      btn.addEventListener("click", () => {
+        buckets[star - 1] += 1;
+        writeLocalBuckets(buckets);
+        renderRating(0);
+        fetch("https://abacus.jasoncameron.dev/hit/" + encodeURIComponent(ns) + "/" + encodeURIComponent(slug + "-s" + star))
+          .then((resp) => (resp.ok ? resp.json() : null))
+          .then((data) => {
+            if (data && typeof data.value === "number") {
+              buckets[star - 1] = data.value;
+              writeLocalBuckets(buckets);
+              renderRating(0);
+            }
+          })
+          .catch(() => {});
+      });
+    });
+  }
+
   Promise.all([
     fetch("piece-data.json").then((r) => r.json()),
     fetch("sync.json").then((r) => r.json()),

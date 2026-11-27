@@ -451,6 +451,94 @@ a:hover {
   margin: 0 0 8px;
 }
 
+.rating-widget {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.star-buttons {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.star-btn {
+  appearance: none;
+  background: none;
+  border: none;
+  padding: 2px 3px;
+  font-size: 1.25rem;
+  line-height: 1;
+  color: #d5cfc2;
+  cursor: pointer;
+  transition: color 0.12s ease, transform 0.12s ease;
+}
+
+.star-btn.is-active,
+.star-btn.is-hover {
+  color: #c58b1f;
+}
+
+.star-btn:hover {
+  transform: scale(1.1);
+}
+
+.rating-summary {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.subpanel-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 20px 0 16px;
+}
+
+.subpanel-heading {
+  margin: 0 0 10px;
+  font-family: var(--serif);
+  font-size: 1.3rem;
+  font-weight: 500;
+}
+
+.markdown-body {
+  font-size: 0.94rem;
+  line-height: 1.6;
+}
+
+.markdown-body h2,
+.markdown-body h3,
+.markdown-body h4 {
+  font-family: var(--serif);
+  font-weight: 500;
+  margin: 14px 0 6px;
+}
+
+.markdown-body p {
+  margin: 0 0 10px;
+}
+
+.markdown-body ul,
+.markdown-body ol {
+  margin: 0 0 12px;
+  padding-left: 20px;
+}
+
+.markdown-body li {
+  margin-bottom: 4px;
+}
+
+.markdown-body code {
+  font-family: var(--mono);
+  font-size: 0.83em;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+
 .small-note {
   font-size: 0.82rem;
   margin: 12px 0 0;

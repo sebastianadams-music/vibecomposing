@@ -69,6 +69,12 @@ def create_piece(
     )
     (piece_dir / "prompt.md").write_text(prompt_template, encoding="utf-8")
 
+    report_template = (
+        f"# AI Report — {title}\n\n"
+        "<!-- Summarize the compositional choices, rules, and build steps used to create this piece. -->\n"
+    )
+    (piece_dir / "report.md").write_text(report_template, encoding="utf-8")
+
     metadata = {
         "id": folder_name,
         "slug": folder_name,
@@ -79,8 +85,9 @@ def create_piece(
         "instrumentation": instrumentation,
         "license": "The Unlicense",
         "license_url": "https://unlicense.org/",
-        "master_prompt_version": "1.0",
+        "master_prompt_version": "1.1",
         "prompt_file": "prompt.md",
+        "report_file": "report.md",
         "generator_script": None,
         "scripts_used": [],
         "ai": {
@@ -94,6 +101,8 @@ def create_piece(
             },
             "pricing_per_1m": pricing_snapshot,
             "cost_usd": 0.0,
+            "eur_per_usd": 0.92,
+            "cost_eur": 0.0,
         },
         "score_stats": {
             "duration_sec": 0.0,

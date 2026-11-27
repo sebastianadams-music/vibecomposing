@@ -27,6 +27,7 @@ from calc_metrics import (  # noqa: E402
     estimate_human_composer,
     load_json,
     resolve_model_pricing,
+    usd_to_eur,
 )
 from convert_musicxml import convert_musicxml  # noqa: E402
 from fetch_soundfont import resolve_soundfont  # noqa: E402
@@ -312,6 +313,9 @@ def build_piece(
         ai_block["pricing_per_1m"] = resolve_model_pricing(model_name, pricing_cfg)
     tokens_block = ai_block.setdefault("tokens", {"input": 0, "cached_input": 0, "output": 0, "thinking": 0})
     ai_block["cost_usd"] = calculate_ai_cost(tokens_block, ai_block["pricing_per_1m"])
+    eur_rate = float(rates_cfg.get("eur_per_usd", 0.92))
+    ai_block["eur_per_usd"] = eur_rate
+    ai_block["cost_eur"] = usd_to_eur(ai_block["cost_usd"], eur_rate)
 
     score_stats = metadata.setdefault("score_stats", {})
     score_stats["duration_sec"] = midi_info["duration_sec"]
@@ -363,8 +367,8 @@ def main() -> int:
     print(
         f"Built {meta['slug']}: {meta['score_stats']['duration_sec']}s, "
         f"{meta['score_stats']['measures']} bars, "
-        f"AI=${meta['ai']['cost_usd']:.4f}, "
-        f"Human={meta['human_estimate']['hours_mid']}h (${meta['human_estimate']['pay_usd_mid']})"
+        f"AI=€{meta['ai']['cost_eur']:.4f}, "
+        f"Human={meta['human_estimate']['hours_mid']}h (€{meta['human_estimate']['pay_eur_mid']})"
     )
     return 0
 

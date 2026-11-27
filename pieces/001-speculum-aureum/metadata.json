@@ -8,8 +8,9 @@
   "instrumentation": "String Quartet (2 Violins, Viola, Violoncello)",
   "license": "The Unlicense",
   "license_url": "https://unlicense.org/",
-  "master_prompt_version": "1.0",
+  "master_prompt_version": "1.1",
   "prompt_file": "prompt.md",
+  "report_file": "report.md",
   "generator_script": "scripts/generate.py",
   "scripts_used": [
     "scripts/generate.py",
@@ -35,7 +36,9 @@
       "source_date": "2026-11-27",
       "matched_model": "gemini-2.5-pro"
     },
-    "cost_usd": 0.1375
+    "cost_usd": 0.1375,
+    "eur_per_usd": 0.92,
+    "cost_eur": 0.1265
   },
   "score_stats": {
     "duration_sec": 359.999856,

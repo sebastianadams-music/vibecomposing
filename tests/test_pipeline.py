@@ -132,15 +132,28 @@ if __name__ == "__main__":
     assert "scripts/generate.py" in updated_meta["scripts_used"]
     assert "shared/python/vibe_lib/lily.py" in updated_meta["scripts_used"]
     assert updated_meta["ai"]["cost_usd"] > 0
+    assert updated_meta["ai"]["cost_eur"] > 0
     assert updated_meta["human_estimate"]["hours_mid"] > 0
     assert updated_meta["human_estimate"]["pay_usd_mid"] > 0
     assert updated_meta["human_estimate"]["pay_eur_mid"] > 0
+
+    # Add report.md and optional composer.md before building site
+    (piece_dir / "report.md").write_text(
+        "### Model Report\n\nGenerated via `vibe_lib` with tempo change.",
+        encoding="utf-8",
+    )
+    (piece_dir / "composer.md").write_text(
+        "Human composer note: works well on acoustic flute and cello.",
+        encoding="utf-8",
+    )
 
     # 5. Build static site from temp pieces dir
     catalog = build_site(pieces_dir=pieces_dir, dist_dir=dist_dir)
     assert catalog["totals"]["piece_count"] == 1
     assert (dist_dir / "CNAME").read_text(encoding="utf-8").strip() == "vibecomposing.sebastianadams.net"
-    assert (dist_dir / "index.html").is_file()
+    index_html = (dist_dir / "index.html").read_text(encoding="utf-8")
+    assert "&euro;" in index_html
+    assert "$" not in index_html
 
     out_piece = dist_dir / "pieces" / "001-smoke-duet"
     assert (out_piece / "score.pdf").is_file()
@@ -149,6 +162,18 @@ if __name__ == "__main__":
     piece_html = (out_piece / "index.html").read_text(encoding="utf-8")
     assert 'href="score.pdf"' in piece_html
     assert "Download PDF" in piece_html
+    assert 'id="rating-widget"' in piece_html
+    assert 'data-star="5"' in piece_html
+    assert 'id="rating-summary"' in piece_html
+    assert "&euro;" in piece_html
+    assert "$" not in piece_html
+
+    # Verify ordering: Prompt -> AI Report -> Composer's Notes
+    idx_prompt = piece_html.index('id="prompt-body"')
+    idx_report = piece_html.index('id="report-body"')
+    idx_composer = piece_html.index('id="composer-body"')
+    assert idx_prompt < idx_report < idx_composer
+    assert "Human composer note: works well on acoustic flute and cello." in piece_html
 
     piece_data = json.loads((out_piece / "piece-data.json").read_text(encoding="utf-8"))
     script_ids = [s["id"] for s in piece_data["scripts"]]

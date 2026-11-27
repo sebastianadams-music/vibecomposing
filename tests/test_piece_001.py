@@ -34,10 +34,21 @@ def test_piece_001_outputs_and_invariants() -> None:
     xml_root = ET.parse(PIECE_DIR / "score.musicxml").getroot()
     assert xml_root.tag in ("score-partwise", "score-timewise")
 
-    # Generated dist bundle must include PDF, MP3, and all 5 Python scripts
+    # Generated dist bundle must include PDF, MP3, report, rating widget, Euro currency, and all 5 Python scripts
     dist_piece = REPO_ROOT / "dist" / "pieces" / "001-speculum-aureum"
     assert (dist_piece / "score.pdf").is_file()
     assert (dist_piece / "score.mp3").is_file()
+    piece_html = (dist_piece / "index.html").read_text(encoding="utf-8")
+    index_html = (REPO_ROOT / "dist" / "index.html").read_text(encoding="utf-8")
+
+    assert 'id="report-body"' in piece_html
+    assert 'id="composer-body"' not in piece_html
+    assert piece_html.index('id="prompt-body"') < piece_html.index('id="report-body"')
+    assert 'id="rating-widget"' in piece_html
+    assert 'data-star="5"' in piece_html
+    assert "&euro;" in piece_html and "$" not in piece_html
+    assert "&euro;" in index_html and "$" not in index_html
+
     piece_data = json.loads((dist_piece / "piece-data.json").read_text(encoding="utf-8"))
     script_ids = {s["id"] for s in piece_data["scripts"]}
     assert "scripts/generate.py" in script_ids

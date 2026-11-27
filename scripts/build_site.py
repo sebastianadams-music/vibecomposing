@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import re
 import shutil
 from pathlib import Path
 from typing import Any
@@ -32,10 +33,87 @@ def _fmt_duration(seconds: float) -> str:
     return f"{mins}:{secs:02d}"
 
 
-def _fmt_usd(amount: float) -> str:
+def _fmt_eur(amount: float) -> str:
     if amount < 0.01 and amount > 0:
-        return f"${amount:.4f}"
-    return f"${amount:,.2f}"
+        return f"&euro;{amount:.4f}"
+    return f"&euro;{amount:,.2f}"
+
+
+def _format_inline_md(escaped_text: str) -> str:
+    """Apply basic inline Markdown formatting to already HTML-escaped text."""
+    out = re.sub(r"`([^`]+)`", r"<code>\1</code>", escaped_text)
+    out = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", out)
+    out = re.sub(r"\*([^*]+)\*", r"<em>\1</em>", out)
+    out = re.sub(
+        r"\[([^\]]+)\]\((https?://[^)\s]+)\)",
+        r'<a href="\2" target="_blank" rel="noopener">\1</a>',
+        out,
+    )
+    return out
+
+
+def _markdown_to_html(md_text: str) -> str:
+    """Lightweight stdlib Markdown-to-HTML converter for report.md and composer.md."""
+    lines = md_text.splitlines()
+    blocks: list[str] = []
+    para_buf: list[str] = []
+    list_type: str | None = None
+    list_items: list[str] = []
+
+    def _flush_para() -> None:
+        if para_buf:
+            joined = " ".join(para_buf).strip()
+            if joined:
+                blocks.append(f"<p>{_format_inline_md(html.escape(joined))}</p>")
+            para_buf.clear()
+
+    def _flush_list() -> None:
+        nonlocal list_type
+        if list_items and list_type:
+            items_html = "".join(f"<li>{_format_inline_md(html.escape(item))}</li>" for item in list_items)
+            blocks.append(f"<{list_type}>{items_html}</{list_type}>")
+            list_items.clear()
+            list_type = None
+
+    for raw in lines:
+        stripped = raw.strip()
+        if not stripped:
+            _flush_para()
+            _flush_list()
+            continue
+
+        heading_match = re.match(r"^(#{1,4})\s+(.+)$", stripped)
+        if heading_match:
+            _flush_para()
+            _flush_list()
+            level = min(4, len(heading_match.group(1)) + 1)  # Shift under card <h2>
+            blocks.append(f"<h{level}>{_format_inline_md(html.escape(heading_match.group(2).strip()))}</h{level}>")
+            continue
+
+        ul_match = re.match(r"^[-*]\s+(.+)$", stripped)
+        if ul_match:
+            _flush_para()
+            if list_type not in (None, "ul"):
+                _flush_list()
+            list_type = "ul"
+            list_items.append(ul_match.group(1).strip())
+            continue
+
+        ol_match = re.match(r"^\d+\.\s+(.+)$", stripped)
+        if ol_match:
+            _flush_para()
+            if list_type not in (None, "ol"):
+                _flush_list()
+            list_type = "ol"
+            list_items.append(ol_match.group(1).strip())
+            continue
+
+        _flush_list()
+        para_buf.append(stripped)
+
+    _flush_para()
+    _flush_list()
+    return "\n".join(blocks)
 
 
 def _fmt_tokens(tokens: dict[str, Any]) -> int:
@@ -108,9 +186,9 @@ def _render_index_html(catalog: dict[str, Any]) -> str:
             date_str = html.escape(p.get("date") or "")
             model = html.escape(p.get("model") or "")
             dur = _fmt_duration(p.get("duration_sec") or 0)
-            ai_cost = _fmt_usd(float(p.get("cost_usd") or 0))
+            ai_cost = _fmt_eur(float(p.get("cost_eur") or 0))
             human_hours = p.get("human_hours_mid") or 0
-            human_pay = _fmt_usd(float(p.get("human_pay_usd_mid") or 0))
+            human_pay = _fmt_eur(float(p.get("human_pay_eur_mid") or 0))
             scripts_count = int(p.get("scripts_count") or 0)
             scripts_badge = (
                 f'<span class="pill">{scripts_count} Python script{"s" if scripts_count != 1 else ""}</span>'
@@ -194,11 +272,11 @@ uv run python scripts/build_site.py</code></pre>
       </div>
       <div class="stat-box">
         <span class="stat-label">Total AI Token Cost</span>
-        <strong class="stat-value">{_fmt_usd(stats['total_ai_cost_usd'])}</strong>
+        <strong class="stat-value">{_fmt_eur(stats['total_ai_cost_eur'])}</strong>
       </div>
       <div class="stat-box">
         <span class="stat-label">Human Equivalent (Mid)</span>
-        <strong class="stat-value">{stats['total_human_hours_mid']:.1f}h / {_fmt_usd(stats['total_human_pay_usd_mid'])}</strong>
+        <strong class="stat-value">{stats['total_human_hours_mid']:.1f}h / {_fmt_eur(stats['total_human_pay_eur_mid'])}</strong>
       </div>
     </section>
 
@@ -231,7 +309,12 @@ uv run python scripts/build_site.py</code></pre>
 """
 
 
-def _render_piece_html(metadata: dict[str, Any]) -> str:
+def _render_piece_html(
+    metadata: dict[str, Any],
+    report_html: str = "",
+    composer_html: str = "",
+    default_eur_rate: float = 0.92,
+) -> str:
     slug = html.escape(metadata["slug"])
     title = html.escape(metadata["title"])
     subtitle = html.escape(metadata.get("subtitle") or "")
@@ -244,7 +327,9 @@ def _render_piece_html(metadata: dict[str, Any]) -> str:
     provider = html.escape(ai.get("provider") or "")
     tokens = ai.get("tokens") or {}
     total_toks = _fmt_tokens(tokens)
-    cost_usd = _fmt_usd(float(ai.get("cost_usd") or 0.0))
+    eur_rate = float(ai.get("eur_per_usd") or default_eur_rate)
+    cost_eur_val = float(ai["cost_eur"]) if ai.get("cost_eur") is not None else float(ai.get("cost_usd") or 0.0) * eur_rate
+    cost_eur = _fmt_eur(cost_eur_val)
 
     stats = metadata.get("score_stats") or {}
     duration_str = _fmt_duration(float(stats.get("duration_sec") or 0.0))
@@ -255,15 +340,33 @@ def _render_piece_html(metadata: dict[str, Any]) -> str:
     h_low = human.get("hours_low", 0)
     h_mid = human.get("hours_mid", 0)
     h_high = human.get("hours_high", 0)
-    usd_low = _fmt_usd(float(human.get("pay_usd_low") or 0))
-    usd_mid = _fmt_usd(float(human.get("pay_usd_mid") or 0))
-    usd_high = _fmt_usd(float(human.get("pay_usd_high") or 0))
-    eur_mid = f"&euro;{float(human.get('pay_eur_mid') or 0):,.2f}"
+    eur_low = _fmt_eur(float(human.get("pay_eur_low") or 0))
+    eur_mid = _fmt_eur(float(human.get("pay_eur_mid") or 0))
+    eur_high = _fmt_eur(float(human.get("pay_eur_high") or 0))
     tier_label = html.escape(human.get("ensemble_label") or "")
     ratio = human.get("human_to_ai_cost_ratio")
     ratio_line = f"<li><span>Cost ratio (Human / AI)</span><strong>{ratio:,.1f}&times;</strong></li>" if ratio else ""
 
     subtitle_html = f'<p class="piece-subtitle">{subtitle}</p>' if subtitle else ""
+
+    report_section = ""
+    if report_html.strip():
+        report_section = f"""
+        <div class="subpanel-divider"></div>
+        <h2 class="subpanel-heading">AI Report</h2>
+        <div id="report-body" class="markdown-body">{report_html}</div>"""
+
+    composer_section = ""
+    if composer_html.strip():
+        composer_section = f"""
+        <div class="subpanel-divider"></div>
+        <h2 class="subpanel-heading">Composer&rsquo;s Notes</h2>
+        <div id="composer-body" class="markdown-body">{composer_html}</div>"""
+
+    star_buttons = "".join(
+        f'<button class="star-btn" type="button" data-star="{i}" aria-label="Rate {i} out of 5 stars" title="{i} star{"s" if i != 1 else ""}">&#9733;</button>'
+        for i in range(1, 6)
+    )
 
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -291,6 +394,12 @@ def _render_piece_html(metadata: dict[str, Any]) -> str:
           <span>&middot;</span>
           <a href="https://unlicense.org/" target="_blank" rel="noopener">Public Domain (The Unlicense)</a>
         </p>
+        <div class="rating-widget" id="rating-widget" data-slug="{slug}" aria-label="Piece rating">
+          <div class="star-buttons" role="radiogroup" aria-label="Rate out of 5 stars">
+            {star_buttons}
+          </div>
+          <span class="rating-summary" id="rating-summary">(0 ratings)</span>
+        </div>
       </div>
       <div class="download-bar" aria-label="Score Downloads">
         <a class="btn btn-primary" href="score.pdf" download="{slug}.pdf">Download PDF</a>
@@ -352,7 +461,7 @@ def _render_piece_html(metadata: dict[str, Any]) -> str:
     <div class="two-col">
       <section class="card">
         <h2>Prompt</h2>
-        <div id="prompt-body" class="prompt-body">Loading prompt...</div>
+        <div id="prompt-body" class="prompt-body">Loading prompt...</div>{report_section}{composer_section}
       </section>
 
       <section class="card">
@@ -382,7 +491,7 @@ def _render_piece_html(metadata: dict[str, Any]) -> str:
           <li><span>Output tokens</span><strong>{int(tokens.get('output') or 0):,}</strong></li>
           <li><span>Thinking tokens</span><strong>{int(tokens.get('thinking') or 0):,}</strong></li>
           <li><span>Total tokens</span><strong>{total_toks:,}</strong></li>
-          <li><span>API cost at creation prices</span><strong>{cost_usd}</strong></li>
+          <li><span>API cost at creation prices</span><strong>{cost_eur}</strong></li>
         </ul>
       </section>
 
@@ -392,8 +501,7 @@ def _render_piece_html(metadata: dict[str, Any]) -> str:
           <li><span>Ensemble tier</span><strong>{tier_label} ({num_parts} part{"s" if num_parts != 1 else ""})</strong></li>
           <li><span>Complexity multiplier</span><strong>{human.get('complexity_multiplier', 1.0)}&times;</strong></li>
           <li><span>Estimated writing time</span><strong>{h_mid} hrs (range {h_low}&ndash;{h_high} hrs)</strong></li>
-          <li><span>Estimated fee (USD)</span><strong>{usd_mid} (range {usd_low}&ndash;{usd_high})</strong></li>
-          <li><span>Estimated fee (EUR)</span><strong>{eur_mid}</strong></li>
+          <li><span>Estimated fee (EUR)</span><strong>{eur_mid} (range {eur_low}&ndash;{eur_high})</strong></li>
           {ratio_line}
         </ul>
         <p class="muted small-note">{html.escape(human.get('methodology_summary') or '')}</p>
@@ -437,11 +545,14 @@ def build_site(
     shutil.copy2(WEB_DIR / "styles.css", dist_dir / "assets" / "styles.css")
     shutil.copy2(WEB_DIR / "app.js", dist_dir / "assets" / "app.js")
 
+    rates_cfg = json.loads(RATES_PATH.read_text(encoding="utf-8")) if RATES_PATH.is_file() else {}
+    default_eur_rate = float(rates_cfg.get("eur_per_usd", 0.92))
+
     catalog_pieces: list[dict[str, Any]] = []
     total_duration_sec = 0.0
-    total_ai_cost_usd = 0.0
+    total_ai_cost_eur = 0.0
     total_human_hours_mid = 0.0
-    total_human_pay_usd_mid = 0.0
+    total_human_pay_eur_mid = 0.0
 
     if pieces_dir.is_dir():
         piece_dirs = sorted(
@@ -466,6 +577,14 @@ def build_site(
 
         prompt_path = piece_dir / (metadata.get("prompt_file") or "prompt.md")
         prompt_text = prompt_path.read_text(encoding="utf-8") if prompt_path.is_file() else ""
+        report_path = piece_dir / (metadata.get("report_file") or "report.md")
+        report_text = report_path.read_text(encoding="utf-8") if report_path.is_file() else ""
+        composer_path = piece_dir / "composer.md"
+        composer_text = composer_path.read_text(encoding="utf-8") if composer_path.is_file() else ""
+
+        report_html = _markdown_to_html(report_text) if report_text.strip() else ""
+        composer_html = _markdown_to_html(composer_text) if composer_text.strip() else ""
+
         score_ly_path = piece_dir / "score.ly"
         score_ly_text = score_ly_path.read_text(encoding="utf-8") if score_ly_path.is_file() else ""
         bundled_scripts = _collect_piece_scripts(piece_dir, metadata)
@@ -473,6 +592,8 @@ def build_site(
         piece_data = {
             "metadata": metadata,
             "prompt": prompt_text,
+            "report": report_text,
+            "composer_notes": composer_text,
             "score_ly": score_ly_text,
             "scripts": bundled_scripts,
         }
@@ -481,7 +602,12 @@ def build_site(
             encoding="utf-8",
         )
         (out_piece_dir / "index.html").write_text(
-            _render_piece_html(metadata),
+            _render_piece_html(
+                metadata,
+                report_html=report_html,
+                composer_html=composer_html,
+                default_eur_rate=default_eur_rate,
+            ),
             encoding="utf-8",
         )
 
@@ -489,14 +615,15 @@ def build_site(
         ai = metadata.get("ai") or {}
         human = metadata.get("human_estimate") or {}
         dur = float(stats.get("duration_sec") or 0.0)
-        ai_cost = float(ai.get("cost_usd") or 0.0)
+        eur_rate = float(ai.get("eur_per_usd") or default_eur_rate)
+        ai_cost_eur = float(ai["cost_eur"]) if ai.get("cost_eur") is not None else float(ai.get("cost_usd") or 0.0) * eur_rate
         h_mid = float(human.get("hours_mid") or 0.0)
-        pay_mid = float(human.get("pay_usd_mid") or 0.0)
+        pay_eur_mid = float(human.get("pay_eur_mid") or 0.0)
 
         total_duration_sec += dur
-        total_ai_cost_usd += ai_cost
+        total_ai_cost_eur += ai_cost_eur
         total_human_hours_mid += h_mid
-        total_human_pay_usd_mid += pay_mid
+        total_human_pay_eur_mid += pay_eur_mid
 
         catalog_pieces.append(
             {
@@ -507,10 +634,10 @@ def build_site(
                 "date": metadata.get("date", ""),
                 "instrumentation": metadata.get("instrumentation", ""),
                 "model": ai.get("model", ""),
-                "cost_usd": ai_cost,
+                "cost_eur": round(ai_cost_eur, 6),
                 "duration_sec": dur,
                 "human_hours_mid": h_mid,
-                "human_pay_usd_mid": pay_mid,
+                "human_pay_eur_mid": round(pay_eur_mid, 2),
                 "scripts_count": len(bundled_scripts),
                 "license": metadata.get("license", "The Unlicense"),
             }
@@ -520,9 +647,9 @@ def build_site(
         "totals": {
             "piece_count": len(catalog_pieces),
             "total_duration_sec": round(total_duration_sec, 2),
-            "total_ai_cost_usd": round(total_ai_cost_usd, 6),
+            "total_ai_cost_eur": round(total_ai_cost_eur, 6),
             "total_human_hours_mid": round(total_human_hours_mid, 1),
-            "total_human_pay_usd_mid": round(total_human_pay_usd_mid, 2),
+            "total_human_pay_eur_mid": round(total_human_pay_eur_mid, 2),
         },
         "pieces": list(reversed(catalog_pieces)),
     }
