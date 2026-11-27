@@ -74,6 +74,15 @@ def render_staff(
     )
 
 
+def render_staff_group(
+    staves: Iterable[str],
+    group_type: str = "StaffGroup",
+) -> str:
+    """Wrap multiple staves inside a LilyPond StaffGroup / ChoirStaff / GrandStaff."""
+    inner = "\n    ".join(s.strip() for s in staves)
+    return f"\\new {group_type} <<\n    {inner}\n  >>"
+
+
 def render_score(
     staves: Iterable[str],
     header: str = "",

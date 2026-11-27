@@ -4,12 +4,13 @@
 
 #(define (vc-attach-sync-attrs grob context)
    (let* ((mom (ly:context-current-moment context))
-          (grace (ly:moment-grace-numerator mom)))
-     (if (= grace 0)
+          (grace (ly:moment-grace-numerator mom))
+          (existing (ly:grob-property grob 'output-attributes '())))
+     (if (and (= grace 0)
+              (not (assq 'data-moment existing)))
          (let* ((num (ly:moment-main-numerator mom))
                 (den (ly:moment-main-denominator mom))
                 (bar (ly:context-property context 'currentBarNumber 1))
-                (existing (ly:grob-property grob 'output-attributes '()))
                 (mom-str (format #f "~a/~a" num den))
                 (bar-str (format #f "~a" bar))
                 (attrs (append

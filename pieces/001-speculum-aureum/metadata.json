@@ -1,0 +1,75 @@
+{
+  "id": "001-speculum-aureum",
+  "slug": "001-speculum-aureum",
+  "number": 1,
+  "title": "Speculum Aureum",
+  "subtitle": "Palindromic Chorale in Four Timescales and Prime Silences",
+  "date": "2026-11-27",
+  "instrumentation": "String Quartet (2 Violins, Viola, Violoncello)",
+  "license": "The Unlicense",
+  "license_url": "https://unlicense.org/",
+  "master_prompt_version": "1.0",
+  "prompt_file": "prompt.md",
+  "generator_script": "scripts/generate.py",
+  "scripts_used": [
+    "scripts/generate.py",
+    "shared/python/vibe_lib/lily.py",
+    "shared/python/vibe_lib/pitch.py",
+    "shared/python/vibe_lib/rhythm.py",
+    "shared/python/vibe_lib/sequences.py"
+  ],
+  "ai": {
+    "model": "gemini-2.5-pro",
+    "provider": "Google",
+    "tokens": {
+      "input": 26500,
+      "cached_input": 14000,
+      "output": 6800,
+      "thinking": 3200
+    },
+    "token_tracking_note": "Estimated session token usage for piece design, shared algorithmic library modules, and generator script.",
+    "pricing_per_1m": {
+      "input": 1.25,
+      "cached_input": 0.3125,
+      "output": 10.0,
+      "source_date": "2026-11-27",
+      "matched_model": "gemini-2.5-pro"
+    },
+    "cost_usd": 0.1375
+  },
+  "score_stats": {
+    "duration_sec": 359.999856,
+    "measures": 108,
+    "num_parts": 4,
+    "note_count": 267,
+    "tempo_changes": 0,
+    "meter_changes": 0,
+    "complexity_multiplier": 0.91
+  },
+  "human_estimate": {
+    "ensemble_category": "chamber_small",
+    "ensemble_label": "Small chamber (4-6 parts)",
+    "duration_min": 6.0,
+    "num_parts": 4,
+    "complexity_multiplier": 0.91,
+    "hours_low": 46.4,
+    "hours_mid": 57.3,
+    "hours_high": 68.2,
+    "pay_usd_low": 2730.0,
+    "pay_usd_mid": 3822.0,
+    "pay_usd_high": 4914.0,
+    "pay_eur_low": 2511.6,
+    "pay_eur_mid": 3516.24,
+    "pay_eur_high": 4520.88,
+    "methodology_summary": "Estimates reflect a professional acoustic composer conceiving, sketching, orchestrating, engraving/proofreading, and delivering a finished score and parts. Formula: hours = (base_setup_hours + duration_min * hours_per_min) * complexity_multiplier; pay_usd = duration_min * usd_per_min * complexity_multiplier (with a minimum commissioning floor equivalent to 1.0 minute at the category rate).",
+    "human_to_ai_cost_ratio": 27796.4
+  },
+  "build": {
+    "built_at": "2026-11-27T19:13:18+00:00",
+    "lilypond_version": "2.24.4",
+    "musicxml_converter": "python-ly",
+    "musicxml_warning": null,
+    "soundfont": "MuseScore_General.sf3",
+    "svg_sync_markers": 1333
+  }
+}

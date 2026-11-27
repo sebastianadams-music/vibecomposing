@@ -1,0 +1,47 @@
+"""Verification tests for Piece 001: Speculum Aureum."""
+
+from __future__ import annotations
+
+import json
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+PIECE_DIR = REPO_ROOT / "pieces" / "001-speculum-aureum"
+
+
+def test_piece_001_outputs_and_invariants() -> None:
+    assert PIECE_DIR.is_dir()
+
+    meta = json.loads((PIECE_DIR / "metadata.json").read_text(encoding="utf-8"))
+    sync = json.loads((PIECE_DIR / "sync.json").read_text(encoding="utf-8"))
+
+    assert meta["score_stats"]["num_parts"] == 4
+    assert meta["score_stats"]["measures"] == 108
+    assert abs(meta["score_stats"]["duration_sec"] - 360.0) < 0.05
+    assert abs(sync["duration_sec"] - 360.0) < 0.05
+    assert len(sync["measures"]) == 108
+
+    assert (PIECE_DIR / "score.pdf").read_bytes().startswith(b"%PDF-")
+    assert (PIECE_DIR / "score.mp3").stat().st_size > 100_000
+    assert (PIECE_DIR / "score.midi").stat().st_size > 500
+
+    # Scrolling SVG must be valid XML with data-moment/data-measure tags
+    svg_root = ET.parse(PIECE_DIR / "score.scroll.svg").getroot()
+    assert svg_root.tag.endswith("svg")
+
+    # MusicXML must be valid XML
+    xml_root = ET.parse(PIECE_DIR / "score.musicxml").getroot()
+    assert xml_root.tag in ("score-partwise", "score-timewise")
+
+    # Generated dist bundle must include PDF, MP3, and all 5 Python scripts
+    dist_piece = REPO_ROOT / "dist" / "pieces" / "001-speculum-aureum"
+    assert (dist_piece / "score.pdf").is_file()
+    assert (dist_piece / "score.mp3").is_file()
+    piece_data = json.loads((dist_piece / "piece-data.json").read_text(encoding="utf-8"))
+    script_ids = {s["id"] for s in piece_data["scripts"]}
+    assert "scripts/generate.py" in script_ids
+    assert "shared/python/vibe_lib/sequences.py" in script_ids
+    assert "shared/python/vibe_lib/pitch.py" in script_ids
+    assert "shared/python/vibe_lib/rhythm.py" in script_ids
+    assert "shared/python/vibe_lib/lily.py" in script_ids

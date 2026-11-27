@@ -107,7 +107,10 @@ def _discover_scripts(piece_dir: Path, existing_scripts: list[str] | None = None
     return discovered
 
 
-def _postprocess_svg(svg_text: str) -> tuple[str, int, list[dict[str, Any]]]:
+def _postprocess_svg(
+    svg_text: str,
+    total_moments: float | None = None,
+) -> tuple[str, int, list[dict[str, Any]]]:
     """Normalize fonts for web viewing and extract measure/moment anchors."""
     # Replace LilyPond-only font names with portable web font stacks
     svg_text = svg_text.replace(
@@ -128,22 +131,21 @@ def _postprocess_svg(svg_text: str) -> tuple[str, int, list[dict[str, Any]]]:
 
     # Extract distinct measure numbers and their earliest moment
     measures_seen: dict[int, float] = {}
-    try:
-        root = ET.fromstring(svg_text)
-        for elem in root.iter():
-            mom_raw = elem.attrib.get("data-moment")
-            bar_raw = elem.attrib.get("data-measure")
-            if mom_raw and bar_raw and "/" in mom_raw:
-                try:
-                    num, den = mom_raw.split("/", 1)
-                    mom_val = float(num) / float(den)
-                    bar_num = int(bar_raw)
-                    if bar_num not in measures_seen or mom_val < measures_seen[bar_num]:
-                        measures_seen[bar_num] = mom_val
-                except ValueError:
+    root = ET.fromstring(svg_text)
+    for elem in root.iter():
+        mom_raw = elem.attrib.get("data-moment")
+        bar_raw = elem.attrib.get("data-measure")
+        if mom_raw and bar_raw and "/" in mom_raw:
+            try:
+                num, den = mom_raw.split("/", 1)
+                mom_val = float(num) / float(den)
+                bar_num = int(bar_raw)
+                if total_moments is not None and mom_val >= total_moments - 1e-6:
                     continue
-    except ET.ParseError:
-        pass
+                if bar_num not in measures_seen or mom_val < measures_seen[bar_num]:
+                    measures_seen[bar_num] = mom_val
+            except ValueError:
+                continue
 
     measures_list = [
         {"measure": bar, "moment": round(mom, 6)}
@@ -237,16 +239,19 @@ def build_piece(
                 "Do not override page-breaking in score.ly."
             )
 
+        midi_info = analyze_midi(midi_path)
         raw_svg = svg_candidates[0].read_text(encoding="utf-8")
-        processed_svg, moment_count, measures_list = _postprocess_svg(raw_svg)
+        processed_svg, moment_count, measures_list = _postprocess_svg(
+            raw_svg,
+            total_moments=midi_info["total_moments"],
+        )
         if moment_count == 0:
             raise RuntimeError(
                 "Scrolling SVG contains no data-moment attributes; Sync_moment_engraver did not fire."
             )
         (piece_dir / "score.scroll.svg").write_text(processed_svg, encoding="utf-8")
 
-        # 5. Analyze MIDI & write sync.json
-        midi_info = analyze_midi(midi_path)
+        # 5. Write sync.json from MIDI analysis + SVG measure anchors
         sync_data = {
             "duration_sec": midi_info["duration_sec"],
             "total_moments": midi_info["total_moments"],
