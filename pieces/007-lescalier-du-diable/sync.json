@@ -1,0 +1,428 @@
+{
+  "duration_sec": 153.922941,
+  "total_moments": 76.625,
+  "ticks_per_beat": 384,
+  "tempo_map": [
+    {
+      "moment": 0.0,
+      "time_sec": 0.0,
+      "bpm": 130.0001
+    },
+    {
+      "moment": 24.75,
+      "time_sec": 45.692262,
+      "bpm": 40.0
+    },
+    {
+      "moment": 25.75,
+      "time_sec": 51.692262,
+      "bpm": 130.0001
+    },
+    {
+      "moment": 45.625,
+      "time_sec": 88.384533,
+      "bpm": 40.0
+    },
+    {
+      "moment": 46.625,
+      "time_sec": 94.384533,
+      "bpm": 130.0001
+    },
+    {
+      "moment": 61.0,
+      "time_sec": 120.922968,
+      "bpm": 40.0
+    },
+    {
+      "moment": 62.0,
+      "time_sec": 126.922968,
+      "bpm": 130.0001
+    }
+  ],
+  "measures": [
+    {
+      "measure": 1,
+      "moment": 0.0
+    },
+    {
+      "measure": 2,
+      "moment": 0.875
+    },
+    {
+      "measure": 3,
+      "moment": 2.0
+    },
+    {
+      "measure": 4,
+      "moment": 2.875
+    },
+    {
+      "measure": 5,
+      "moment": 4.0
+    },
+    {
+      "measure": 6,
+      "moment": 4.875
+    },
+    {
+      "measure": 7,
+      "moment": 6.0
+    },
+    {
+      "measure": 8,
+      "moment": 6.875
+    },
+    {
+      "measure": 9,
+      "moment": 8.0
+    },
+    {
+      "measure": 10,
+      "moment": 8.875
+    },
+    {
+      "measure": 11,
+      "moment": 10.0
+    },
+    {
+      "measure": 12,
+      "moment": 10.875
+    },
+    {
+      "measure": 13,
+      "moment": 12.0
+    },
+    {
+      "measure": 14,
+      "moment": 12.875
+    },
+    {
+      "measure": 15,
+      "moment": 14.0
+    },
+    {
+      "measure": 16,
+      "moment": 14.875
+    },
+    {
+      "measure": 17,
+      "moment": 16.0
+    },
+    {
+      "measure": 18,
+      "moment": 17.125
+    },
+    {
+      "measure": 19,
+      "moment": 18.25
+    },
+    {
+      "measure": 20,
+      "moment": 19.125
+    },
+    {
+      "measure": 21,
+      "moment": 20.0
+    },
+    {
+      "measure": 22,
+      "moment": 20.625
+    },
+    {
+      "measure": 23,
+      "moment": 21.25
+    },
+    {
+      "measure": 24,
+      "moment": 21.75
+    },
+    {
+      "measure": 25,
+      "moment": 22.25
+    },
+    {
+      "measure": 26,
+      "moment": 22.625
+    },
+    {
+      "measure": 27,
+      "moment": 23.0
+    },
+    {
+      "measure": 28,
+      "moment": 23.25
+    },
+    {
+      "measure": 29,
+      "moment": 23.75
+    },
+    {
+      "measure": 30,
+      "moment": 24.25
+    },
+    {
+      "measure": 31,
+      "moment": 24.75
+    },
+    {
+      "measure": 32,
+      "moment": 25.75
+    },
+    {
+      "measure": 33,
+      "moment": 26.625
+    },
+    {
+      "measure": 34,
+      "moment": 27.75
+    },
+    {
+      "measure": 35,
+      "moment": 28.625
+    },
+    {
+      "measure": 36,
+      "moment": 29.75
+    },
+    {
+      "measure": 37,
+      "moment": 30.625
+    },
+    {
+      "measure": 38,
+      "moment": 31.75
+    },
+    {
+      "measure": 39,
+      "moment": 32.625
+    },
+    {
+      "measure": 40,
+      "moment": 33.75
+    },
+    {
+      "measure": 41,
+      "moment": 34.625
+    },
+    {
+      "measure": 42,
+      "moment": 35.75
+    },
+    {
+      "measure": 43,
+      "moment": 36.625
+    },
+    {
+      "measure": 44,
+      "moment": 37.75
+    },
+    {
+      "measure": 45,
+      "moment": 38.875
+    },
+    {
+      "measure": 46,
+      "moment": 40.0
+    },
+    {
+      "measure": 47,
+      "moment": 40.875
+    },
+    {
+      "measure": 48,
+      "moment": 41.75
+    },
+    {
+      "measure": 49,
+      "moment": 42.375
+    },
+    {
+      "measure": 50,
+      "moment": 43.0
+    },
+    {
+      "measure": 51,
+      "moment": 43.5
+    },
+    {
+      "measure": 52,
+      "moment": 43.875
+    },
+    {
+      "measure": 53,
+      "moment": 44.125
+    },
+    {
+      "measure": 54,
+      "moment": 44.625
+    },
+    {
+      "measure": 55,
+      "moment": 45.125
+    },
+    {
+      "measure": 56,
+      "moment": 45.625
+    },
+    {
+      "measure": 57,
+      "moment": 46.625
+    },
+    {
+      "measure": 58,
+      "moment": 47.5
+    },
+    {
+      "measure": 59,
+      "moment": 48.625
+    },
+    {
+      "measure": 60,
+      "moment": 49.5
+    },
+    {
+      "measure": 61,
+      "moment": 50.625
+    },
+    {
+      "measure": 62,
+      "moment": 51.5
+    },
+    {
+      "measure": 63,
+      "moment": 52.625
+    },
+    {
+      "measure": 64,
+      "moment": 53.5
+    },
+    {
+      "measure": 65,
+      "moment": 54.625
+    },
+    {
+      "measure": 66,
+      "moment": 55.75
+    },
+    {
+      "measure": 67,
+      "moment": 56.875
+    },
+    {
+      "measure": 68,
+      "moment": 57.75
+    },
+    {
+      "measure": 69,
+      "moment": 58.375
+    },
+    {
+      "measure": 70,
+      "moment": 58.875
+    },
+    {
+      "measure": 71,
+      "moment": 59.25
+    },
+    {
+      "measure": 72,
+      "moment": 59.5
+    },
+    {
+      "measure": 73,
+      "moment": 60.0
+    },
+    {
+      "measure": 74,
+      "moment": 60.5
+    },
+    {
+      "measure": 75,
+      "moment": 61.0
+    },
+    {
+      "measure": 76,
+      "moment": 62.0
+    },
+    {
+      "measure": 77,
+      "moment": 62.875
+    },
+    {
+      "measure": 78,
+      "moment": 64.0
+    },
+    {
+      "measure": 79,
+      "moment": 64.875
+    },
+    {
+      "measure": 80,
+      "moment": 66.0
+    },
+    {
+      "measure": 81,
+      "moment": 66.875
+    },
+    {
+      "measure": 82,
+      "moment": 68.0
+    },
+    {
+      "measure": 83,
+      "moment": 69.125
+    },
+    {
+      "measure": 84,
+      "moment": 70.25
+    },
+    {
+      "measure": 85,
+      "moment": 71.125
+    },
+    {
+      "measure": 86,
+      "moment": 71.75
+    },
+    {
+      "measure": 87,
+      "moment": 72.25
+    },
+    {
+      "measure": 88,
+      "moment": 72.625
+    },
+    {
+      "measure": 89,
+      "moment": 72.875
+    },
+    {
+      "measure": 90,
+      "moment": 73.375
+    },
+    {
+      "measure": 91,
+      "moment": 73.875
+    },
+    {
+      "measure": 92,
+      "moment": 74.375
+    },
+    {
+      "measure": 93,
+      "moment": 74.875
+    },
+    {
+      "measure": 94,
+      "moment": 75.375
+    },
+    {
+      "measure": 95,
+      "moment": 75.875
+    },
+    {
+      "measure": 96,
+      "moment": 76.375
+    }
+  ]
+}

@@ -86,6 +86,29 @@ def render_staff(
     )
 
 
+def render_drum_staff(
+    music: str,
+    name: str,
+    short_name: str | None = None,
+) -> str:
+    """Render a LilyPond \\new DrumStaff block wrapped in \\drummode."""
+    with_clauses = [f'instrumentName = "{_escape_ly_string(name)}"']
+    if short_name:
+        with_clauses.append(f'shortInstrumentName = "{_escape_ly_string(short_name)}"')
+    with_block = "\n    ".join(with_clauses)
+    body_lines = [f"    {line}" if line.strip() else "" for line in music.strip().splitlines()]
+    body_block = "\n".join(body_lines)
+    return (
+        f"\\new DrumStaff \\with {{\n"
+        f"    {with_block}\n"
+        f"  }} {{\n"
+        f"  \\drummode {{\n"
+        f"{body_block}\n"
+        f"  }}\n"
+        f"  }}"
+    )
+
+
 def render_staff_group(
     staves: Iterable[str],
     group_type: str = "StaffGroup",
@@ -131,6 +154,7 @@ def render_score(
     extra_layout: str = "",
     extra_paper: str = "",
     global_defs: str = "",
+    extra_midi: str = "",
 ) -> str:
     """Assemble a complete LilyPond score with both \\layout and \\midi blocks."""
     parts: list[str] = [f'\\version "{version}"', ""]
@@ -158,7 +182,10 @@ def render_score(
         f"  {layout_block}",
     ]
     if include_midi:
-        score_sections.append("  \\midi { }")
+        if extra_midi.strip():
+            score_sections.append(f"  \\midi {{\n    {extra_midi.strip()}\n  }}")
+        else:
+            score_sections.append("  \\midi { }")
     score_sections.append("}")
 
     parts.append("\n".join(score_sections))

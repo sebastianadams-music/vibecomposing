@@ -2,6 +2,7 @@
 
 from vibe_lib.lily import (
     UNLICENSE_COPYRIGHT,
+    render_drum_staff,
     render_header,
     render_piano_staff,
     render_score,
@@ -44,6 +45,7 @@ __all__ = [
     "midi_to_ly",
     "normalize_timeline",
     "palindromize",
+    "render_drum_staff",
     "render_header",
     "render_piano_staff",
     "render_score",
