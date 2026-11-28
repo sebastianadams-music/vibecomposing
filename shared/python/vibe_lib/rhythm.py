@@ -19,6 +19,7 @@ _LY_DURATION_TOKENS: list[tuple[Fraction, str]] = [
     (Fraction(1, 2), "8"),
     (Fraction(3, 8), "16."),
     (Fraction(1, 4), "16"),
+    (Fraction(1, 8), "32"),
 ]
 
 
@@ -28,11 +29,14 @@ class NoteEvent:
 
     start_beat: Fraction
     duration_beats: Fraction
-    midi: int | tuple[int, ...] | list[int] | None
+    midi: int | float | tuple[int | float, ...] | list[int | float] | None
     dynamic: str | None = None
     text: str | None = None
     articulation: str | None = None
     fermata: bool = False
+    slur_start: bool = False
+    slur_end: bool = False
+    hairpin: str | None = None
 
 
 def decompose_duration(beats: Fraction) -> list[str]:
@@ -75,6 +79,9 @@ def normalize_timeline(
                 text=ev.text,
                 articulation=ev.articulation,
                 fermata=ev.fermata,
+                slur_start=ev.slur_start,
+                slur_end=ev.slur_end,
+                hairpin=ev.hairpin,
             )
         )
         cursor = end
@@ -84,15 +91,18 @@ def normalize_timeline(
     return out
 
 
-def _event_pitch_token(midi: int | tuple[int, ...] | list[int] | None, prefer_flats: bool) -> str:
+def _event_pitch_token(
+    midi: int | float | tuple[int | float, ...] | list[int | float] | None,
+    prefer_flats: bool,
+) -> str:
     """Format a NoteEvent pitch or chord into a LilyPond token."""
     if midi is None:
         return "r"
     if isinstance(midi, (tuple, list)):
-        notes = sorted(int(n) for n in midi)
+        notes = sorted(float(n) for n in midi)
         inner = " ".join(midi_to_ly(n, prefer_flats=prefer_flats) for n in notes)
         return f"<{inner}>"
-    return midi_to_ly(int(midi), prefer_flats=prefer_flats)
+    return midi_to_ly(float(midi), prefer_flats=prefer_flats)
 
 
 def events_to_lilypond(
@@ -162,18 +172,22 @@ def events_to_lilypond(
 
             token = f"{pitch_tok}{dur_tok}"
             if is_first_token_of_event and ev.midi is not None:
-                if idx in slur_start:
+                if idx in slur_start or ev.slur_start:
                     token += "("
                 if ev.articulation:
                     token += ev.articulation
                 if ev.dynamic:
                     token += f"\\{ev.dynamic}"
+                if ev.hairpin in ("<", ">"):
+                    token += f"\\{ev.hairpin}"
                 if ev.text:
                     escaped = ev.text.replace('"', '\\"')
                     token += f'^"{escaped}"'
             if is_last_seg and ev.midi is not None:
-                if idx in slur_end:
+                if idx in slur_end or ev.slur_end:
                     token += ")"
+                if ev.hairpin == "!":
+                    token += "\\!"
                 if ev.fermata:
                     token += "\\fermata"
             if not is_last_seg and ev.midi is not None:

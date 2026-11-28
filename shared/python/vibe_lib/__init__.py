@@ -9,7 +9,14 @@ from vibe_lib.lily import (
     render_staff_group,
     write_lilypond,
 )
-from vibe_lib.pitch import fold_to_range, invert_row, midi_to_ly, retrograde_row
+from vibe_lib.pitch import (
+    fold_to_range,
+    harmonic_series_midi,
+    invert_row,
+    midi_to_ly,
+    retrograde_row,
+    transpose_motif_to_range,
+)
 from vibe_lib.rhythm import NoteEvent, decompose_duration, events_to_lilypond, normalize_timeline
 from vibe_lib.sequences import (
     GOLDEN_RATIO_POINT,
@@ -32,6 +39,7 @@ __all__ = [
     "fibonacci_word",
     "fold_to_range",
     "golden_density_curve",
+    "harmonic_series_midi",
     "invert_row",
     "midi_to_ly",
     "normalize_timeline",
@@ -45,5 +53,6 @@ __all__ = [
     "sieve_primes",
     "sturmian_sequence",
     "thue_morse",
+    "transpose_motif_to_range",
     "write_lilypond",
 ]
