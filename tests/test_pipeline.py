@@ -155,6 +155,12 @@ if __name__ == "__main__":
     assert catalog["totals"]["piece_count"] == 1
     assert (dist_dir / "CNAME").read_text(encoding="utf-8").strip() == "vibecomposing.sebastianadams.net"
     index_html = (dist_dir / "index.html").read_text(encoding="utf-8")
+    assert 'id="catalog-grid"' in index_html
+    assert 'id="catalog-sort"' in index_html
+    for opt_val in ("date-desc", "date-asc", "rating-desc", "rating-asc", "cost-desc", "cost-asc"):
+        assert f'value="{opt_val}"' in index_html
+    for attr in ("data-number=", "data-date=", "data-cost=", "data-rating-avg="):
+        assert attr in index_html
     assert "&euro;" in index_html
     assert "$" not in index_html
     assert "USD" not in index_html
@@ -201,4 +207,5 @@ def test_empty_catalog_site_build(tmp_path: Path) -> None:
     assert catalog["totals"]["piece_count"] == 0
     index_html = (dist_dir / "index.html").read_text(encoding="utf-8")
     assert "No Pieces Published Yet" in index_html
+    assert 'id="catalog-sort"' not in index_html
     assert (dist_dir / "CNAME").is_file()

@@ -210,11 +210,13 @@ def _render_index_html(catalog: dict[str, Any], asset_version: str = "") -> str:
                 else ""
             )
             card_stars = "".join('<span class="star-icon">&#9733;</span>' for _ in range(5))
+            piece_num = int(p.get("number") or 0)
+            cost_val = float(p.get("cost_eur") or 0)
             cards_html.append(
                 f"""
-      <article class="piece-card">
+      <article class="piece-card" data-number="{piece_num}" data-date="{date_str}" data-cost="{cost_val:.6f}" data-rating-avg="0" data-rating-count="0">
         <div class="piece-card-meta">
-          <span class="piece-num">#{int(p.get('number') or 0):03d}</span>
+          <span class="piece-num">#{piece_num:03d}</span>
           <span>{date_str}</span>
           <span>&middot;</span>
           <span>{dur}</span>
@@ -238,7 +240,23 @@ def _render_index_html(catalog: dict[str, Any], asset_version: str = "") -> str:
         </div>
       </article>"""
             )
-        catalog_body = f'<section class="catalog-grid">{"".join(cards_html)}\n    </section>'
+        catalog_body = f"""
+    <div class="catalog-toolbar">
+      <h2 class="catalog-heading">Pieces</h2>
+      <label class="inline-control" for="catalog-sort">
+        <span>Sort by</span>
+        <select id="catalog-sort" aria-label="Sort pieces">
+          <option value="date-desc" selected>Date (Newest first)</option>
+          <option value="date-asc">Date (Oldest first)</option>
+          <option value="rating-desc">Rating (Highest first)</option>
+          <option value="rating-asc">Rating (Lowest first)</option>
+          <option value="cost-desc">Token Cost (Highest first)</option>
+          <option value="cost-asc">Token Cost (Lowest first)</option>
+        </select>
+      </label>
+    </div>
+    <section class="catalog-grid" id="catalog-grid">{"".join(cards_html)}
+    </section>"""
     else:
         catalog_body = """
     <section class="empty-catalog card">

@@ -57,6 +57,41 @@
     return stats.avg.toFixed(1) + "/5 (" + stats.total + " ratings)";
   }
 
+  const catalogGrid = document.getElementById("catalog-grid");
+  const catalogSort = document.getElementById("catalog-sort");
+
+  function sortCatalog(mode) {
+    if (!catalogGrid) return;
+    const cards = Array.from(catalogGrid.querySelectorAll(".piece-card"));
+    cards.sort((a, b) => {
+      const aNum = Number(a.dataset.number) || 0;
+      const bNum = Number(b.dataset.number) || 0;
+      const aDate = a.dataset.date || "";
+      const bDate = b.dataset.date || "";
+      const aCost = Number(a.dataset.cost) || 0;
+      const bCost = Number(b.dataset.cost) || 0;
+      const aAvg = Number(a.dataset.ratingAvg) || 0;
+      const bAvg = Number(b.dataset.ratingAvg) || 0;
+      const aCount = Number(a.dataset.ratingCount) || 0;
+      const bCount = Number(b.dataset.ratingCount) || 0;
+
+      if (mode === "date-asc") return aDate.localeCompare(bDate) || (aNum - bNum);
+      if (mode === "date-desc") return bDate.localeCompare(aDate) || (bNum - aNum);
+      if (mode === "rating-desc") return (bAvg - aAvg) || (bCount - aCount) || (bNum - aNum);
+      if (mode === "rating-asc") return (aAvg - bAvg) || (aCount - bCount) || (aNum - bNum);
+      if (mode === "cost-desc") return (bCost - aCost) || (bNum - aNum);
+      if (mode === "cost-asc") return (aCost - bCost) || (aNum - bNum);
+      return bNum - aNum;
+    });
+    cards.forEach((card) => catalogGrid.appendChild(card));
+  }
+
+  if (catalogSort && catalogGrid) {
+    catalogSort.addEventListener("change", () => {
+      sortCatalog(catalogSort.value);
+    });
+  }
+
   // Hydrate read-only star ratings on home page cards
   const cardRatings = document.querySelectorAll(".card-rating[data-rating-slug]");
   cardRatings.forEach((cardEl) => {
@@ -64,13 +99,21 @@
     if (!slug) return;
     const stars = Array.from(cardEl.querySelectorAll(".star-icon"));
     const summaryEl = cardEl.querySelector(".rating-summary");
+    const parentCard = cardEl.closest(".piece-card");
     loadRatingBuckets(slug).then((buckets) => {
       const stats = computeRatingStats(buckets);
+      if (parentCard) {
+        parentCard.dataset.ratingAvg = String(stats.avg);
+        parentCard.dataset.ratingCount = String(stats.total);
+      }
       stars.forEach((el, idx) => {
         el.classList.toggle("is-active", idx + 1 <= stats.rounded);
       });
       if (summaryEl) {
         summaryEl.textContent = formatRatingSummary(stats);
+      }
+      if (catalogSort && (catalogSort.value === "rating-desc" || catalogSort.value === "rating-asc")) {
+        sortCatalog(catalogSort.value);
       }
     });
   });
