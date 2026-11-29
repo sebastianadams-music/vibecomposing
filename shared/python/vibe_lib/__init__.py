@@ -1,5 +1,20 @@
 """Shared reusable Python helpers for Vibe Composing LilyPond scores."""
 
+from vibe_lib.graphics import (
+    BAT_PALETTE,
+    combine_layers,
+    ly_bat_emblem,
+    ly_circle,
+    ly_comic_text,
+    ly_panel_frame,
+    ly_panel_markup,
+    ly_path,
+    ly_polygon,
+    ly_rgb,
+    ly_ribbon,
+    ly_starburst,
+    ly_zigzag,
+)
 from vibe_lib.lily import (
     UNLICENSE_COPYRIGHT,
     render_drum_staff,
@@ -31,10 +46,12 @@ from vibe_lib.sequences import (
 )
 
 __all__ = [
+    "BAT_PALETTE",
     "GOLDEN_RATIO_POINT",
     "NoteEvent",
     "PHI",
     "UNLICENSE_COPYRIGHT",
+    "combine_layers",
     "decompose_duration",
     "events_to_lilypond",
     "fibonacci_word",
@@ -42,6 +59,17 @@ __all__ = [
     "golden_density_curve",
     "harmonic_series_midi",
     "invert_row",
+    "ly_bat_emblem",
+    "ly_circle",
+    "ly_comic_text",
+    "ly_panel_frame",
+    "ly_panel_markup",
+    "ly_path",
+    "ly_polygon",
+    "ly_rgb",
+    "ly_ribbon",
+    "ly_starburst",
+    "ly_zigzag",
     "midi_to_ly",
     "normalize_timeline",
     "palindromize",

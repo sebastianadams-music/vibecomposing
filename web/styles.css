@@ -232,6 +232,27 @@ a:hover {
   font-size: 0.95rem;
 }
 
+.card-preview {
+  display: block;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  overflow: hidden;
+  background: #ffffff;
+  transition: border-color 0.15s ease;
+}
+
+.card-preview:hover {
+  border-color: var(--accent);
+}
+
+.card-preview img {
+  display: block;
+  width: 100%;
+  height: 132px;
+  object-fit: cover;
+  object-position: top center;
+}
+
 .pill-row {
   display: flex;
   flex-wrap: wrap;
@@ -315,12 +336,34 @@ a:hover {
   min-width: 96px;
 }
 
-.score-viewport {
-  position: relative;
-  overflow-x: auto;
-  overflow-y: hidden;
+.score-viewport-wrap {
+  display: flex;
+  align-items: stretch;
   border: 1px solid var(--border);
   border-radius: 8px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.score-gutter {
+  flex: 0 0 auto;
+  padding: 14px 0;
+  background: #ffffff;
+  border-right: 1px solid var(--border);
+  box-shadow: 4px 0 10px rgba(0, 0, 0, 0.06);
+  z-index: 2;
+}
+
+.score-gutter svg {
+  display: block;
+}
+
+.score-viewport {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
   background: #ffffff;
   min-height: 210px;
   cursor: crosshair;
@@ -612,7 +655,46 @@ a:hover {
 }
 
 .methodology-card {
-  margin: 24px 0 36px;
+  margin: 18px 0 6px;
+  padding: 14px 18px;
+}
+
+.methodology-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none;
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  font-weight: 500;
+  user-select: none;
+}
+
+.methodology-summary::-webkit-details-marker {
+  display: none;
+}
+
+.methodology-summary::after {
+  content: "\25B8";
+  font-size: 1rem;
+  color: var(--muted);
+  transition: transform 0.15s ease;
+}
+
+.methodology-card[open] .methodology-summary::after {
+  transform: rotate(90deg);
+}
+
+.methodology-content {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.methodology-content p:last-child {
+  margin-bottom: 0;
 }
 
 .site-footer {

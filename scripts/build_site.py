@@ -24,6 +24,7 @@ PIECE_ASSET_FILES = (
     "score.musicxml",
     "score.ly",
     "sync.json",
+    "preview.png",
 )
 
 
@@ -212,6 +213,13 @@ def _render_index_html(catalog: dict[str, Any], asset_version: str = "") -> str:
             card_stars = "".join('<span class="star-icon">&#9733;</span>' for _ in range(5))
             piece_num = int(p.get("number") or 0)
             cost_val = float(p.get("cost_eur") or 0)
+            preview_html = (
+                f'<a class="card-preview" href="pieces/{slug}/" aria-label="Open scrolling score for {title}">'
+                f'<img src="pieces/{slug}/preview.png{v_qs}" alt="First screen preview of {title}" loading="lazy">'
+                f"</a>"
+                if p.get("has_preview")
+                else ""
+            )
             cards_html.append(
                 f"""
       <article class="piece-card" data-number="{piece_num}" data-date="{date_str}" data-cost="{cost_val:.6f}" data-rating-avg="0" data-rating-count="0">
@@ -223,6 +231,7 @@ def _render_index_html(catalog: dict[str, Any], asset_version: str = "") -> str:
         </div>
         <h2><a href="pieces/{slug}/">{title}</a></h2>
         <p class="piece-inst">{inst}</p>
+        {preview_html}
         <div class="card-rating" data-rating-slug="{slug}" aria-label="Current rating">
           <span class="card-stars" aria-hidden="true">{card_stars}</span>
           <span class="rating-summary">(0 ratings)</span>
@@ -317,22 +326,24 @@ uv run python scripts/build_site.py</code></pre>
       </div>
     </section>
 
-    {catalog_body}
+    <details class="card methodology-card">
+      <summary class="methodology-summary">About This Project &amp; Methodology</summary>
+      <div class="methodology-content">
+        <p>
+          Every piece in this collection is composed through natural-language prompting, compiled into
+          LilyPond, MusicXML, MIDI, FluidSynth MP3, printable PDF, and a single-line scrolling SVG score.
+          Token usage and API costs are recorded at creation-time prices, alongside a transparent benchmark
+          estimate of how many hours and what commissioning fee (referencing New Music USA / ISM / CMC
+          guidelines) an average professional human composer would charge for equivalent acoustic work.
+        </p>
+        <p class="muted">
+          All scores, audio renders, prompts, and generator scripts are released unconditionally into
+          the public domain under <a href="https://unlicense.org/" target="_blank" rel="noopener">The Unlicense</a>.
+        </p>
+      </div>
+    </details>
 
-    <section class="card methodology-card">
-      <h2>About This Project &amp; Methodology</h2>
-      <p>
-        Every piece in this collection is composed through natural-language prompting, compiled into
-        LilyPond, MusicXML, MIDI, FluidSynth MP3, printable PDF, and a single-line scrolling SVG score.
-        Token usage and API costs are recorded at creation-time prices, alongside a transparent benchmark
-        estimate of how many hours and what commissioning fee (referencing New Music USA / ISM / CMC
-        guidelines) an average professional human composer would charge for equivalent acoustic work.
-      </p>
-      <p class="muted">
-        All scores, audio renders, prompts, and generator scripts are released unconditionally into
-        the public domain under <a href="https://unlicense.org/" target="_blank" rel="noopener">The Unlicense</a>.
-      </p>
-    </section>
+    {catalog_body}
   </main>
 
   <footer class="site-footer">
@@ -491,12 +502,15 @@ def _render_piece_html(
 
       <audio id="piece-audio" preload="metadata" src="score.mp3"></audio>
 
-      <div id="score-viewport" class="score-viewport" tabindex="0">
-        <div id="score-stage" class="score-stage">
-          <div id="score-svg-host" class="score-svg-host">
-            <p class="muted">Loading engraved score...</p>
+      <div class="score-viewport-wrap">
+        <div id="score-gutter" class="score-gutter" aria-label="Instruments" hidden></div>
+        <div id="score-viewport" class="score-viewport" tabindex="0">
+          <div id="score-stage" class="score-stage">
+            <div id="score-svg-host" class="score-svg-host">
+              <p class="muted">Loading engraved score...</p>
+            </div>
+            <div id="playhead" class="playhead" aria-hidden="true"></div>
           </div>
-          <div id="playhead" class="playhead" aria-hidden="true"></div>
         </div>
       </div>
       <p class="score-hint muted">Click anywhere on the score to seek &middot; Space to play/pause &middot; Left/Right arrows &plusmn;5s</p>
@@ -689,6 +703,7 @@ def build_site(
                 "human_hours_mid": h_mid,
                 "human_pay_eur_mid": round(pay_eur_mid, 2),
                 "scripts_count": len(bundled_scripts),
+                "has_preview": (piece_dir / "preview.png").is_file(),
                 "license": metadata.get("license", "The Unlicense"),
             }
         )

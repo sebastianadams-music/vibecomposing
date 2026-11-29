@@ -131,6 +131,7 @@
   const zoomSlider = document.getElementById("zoom-slider");
   const autoscrollToggle = document.getElementById("autoscroll-toggle");
   const viewport = document.getElementById("score-viewport");
+  const scoreGutter = document.getElementById("score-gutter");
   const stage = document.getElementById("score-stage");
   const svgHost = document.getElementById("score-svg-host");
   const playhead = document.getElementById("playhead");
@@ -147,6 +148,8 @@
   let anchorPoints = []; // [{ timeSec, normX, measure }]
   let baseSvgWidth = 1000;
   let baseSvgHeight = 200;
+  let gutterVbW = 0;
+  let gutterVbH = 0;
   let zoomPct = Number(zoomSlider.value) || 135;
   let rafId = null;
   let scriptsList = [];
@@ -305,6 +308,104 @@
     anchorPoints = points;
   }
 
+  function buildInstrumentGutter(svgEl) {
+    if (!scoreGutter || !svgEl) return;
+    scoreGutter.innerHTML = "";
+    scoreGutter.hidden = true;
+    gutterVbW = 0;
+    gutterVbH = 0;
+
+    const viewBox = svgEl.viewBox && svgEl.viewBox.baseVal;
+    if (!viewBox || viewBox.height <= 0) return;
+
+    const matched = [];
+    const attrNames = ["font-family", "font-size", "font-weight", "font-style", "fill", "text-anchor"];
+
+    function walk(node, tx, ty, inherited) {
+      let curX = tx;
+      let curY = ty;
+      const tr = node.getAttribute && node.getAttribute("transform");
+      if (tr) {
+        const re = /translate\(\s*([0-9.-]+)[,\s]+([0-9.-]+)\s*\)/g;
+        let m;
+        while ((m = re.exec(tr)) !== null) {
+          curX += parseFloat(m[1]) || 0;
+          curY += parseFloat(m[2]) || 0;
+        }
+      }
+      const nextStyle = Object.assign({}, inherited);
+      if (node.getAttribute) {
+        attrNames.forEach((a) => {
+          const val = node.getAttribute(a);
+          if (val) nextStyle[a] = val;
+        });
+      }
+      if (node.tagName && node.tagName.toLowerCase() === "text") {
+        const txt = (node.textContent || "").trim();
+        if (txt && curX <= 2.5) {
+          matched.push({ el: node, x: curX, y: curY, style: nextStyle });
+        }
+        return;
+      }
+      const kids = node.children || [];
+      for (let i = 0; i < kids.length; i++) {
+        walk(kids[i], curX, curY, nextStyle);
+      }
+    }
+
+    walk(svgEl, 0, 0, {});
+    if (!matched.length) return;
+
+    const svgNS = "http://www.w3.org/2000/svg";
+    const gSvg = document.createElementNS(svgNS, "svg");
+    gSvg.id = "score-gutter-svg";
+
+    const groups = [];
+    matched.forEach((item) => {
+      const g = document.createElementNS(svgNS, "g");
+      g.setAttribute("transform", "translate(" + item.x + ", " + item.y + ")");
+      const clone = item.el.cloneNode(true);
+      attrNames.forEach((a) => {
+        if (!clone.getAttribute(a) && item.style[a]) {
+          clone.setAttribute(a, item.style[a]);
+        }
+      });
+      g.appendChild(clone);
+      gSvg.appendChild(g);
+      groups.push(g);
+    });
+
+    scoreGutter.hidden = false;
+    scoreGutter.appendChild(gSvg);
+
+    let minX = Infinity;
+    let maxX = -Infinity;
+    groups.forEach((g) => {
+      try {
+        const b = g.getBBox();
+        const tr = g.getAttribute("transform") || "";
+        const m = /translate\(\s*([0-9.-]+)[,\s]+([0-9.-]+)\s*\)/.exec(tr);
+        const gx = m ? parseFloat(m[1]) || 0 : 0;
+        minX = Math.min(minX, gx + b.x);
+        maxX = Math.max(maxX, gx + b.x + b.width);
+      } catch (_) {}
+    });
+
+    if (!Number.isFinite(minX) || !Number.isFinite(maxX) || maxX <= minX) {
+      scoreGutter.hidden = true;
+      scoreGutter.innerHTML = "";
+      return;
+    }
+
+    gutterVbW = maxX - minX + 3.0;
+    gutterVbH = viewBox.height;
+    gSvg.setAttribute("viewBox", (minX - 1.5).toFixed(3) + " " + viewBox.y.toFixed(3) + " " + gutterVbW.toFixed(3) + " " + gutterVbH.toFixed(3));
+
+    matched.forEach((item) => {
+      item.el.style.display = "none";
+    });
+  }
+
   function applyZoom() {
     const svgEl = svgHost.querySelector("svg");
     if (!svgEl) return;
@@ -314,6 +415,13 @@
     svgEl.style.width = targetW + "px";
     svgEl.style.height = targetH + "px";
     stage.style.width = targetW + "px";
+
+    const gSvg = document.getElementById("score-gutter-svg");
+    if (gSvg && gutterVbW > 0 && gutterVbH > 0) {
+      const targetGutterW = Math.max(44, Math.round(gutterVbW * (targetH / gutterVbH)));
+      gSvg.style.width = targetGutterW + "px";
+      gSvg.style.height = targetH + "px";
+    }
   }
 
   function timeToState(t) {
@@ -594,6 +702,7 @@
     svgHost.innerHTML = svgText;
     const svgEl = svgHost.querySelector("svg");
     if (svgEl) {
+      buildInstrumentGutter(svgEl);
       buildAnchorsFromSvg(svgEl);
       updateVisuals(false);
     }

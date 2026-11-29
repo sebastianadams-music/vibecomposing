@@ -1,0 +1,79 @@
+{
+  "id": "008-batsody",
+  "slug": "008-batsody",
+  "number": 8,
+  "title": "BATSODY!",
+  "subtitle": "Full-Colour Pop-Art Graphic Score after Cathy Berberian's Stripsody & 1966 Batman",
+  "date": "2026-11-29",
+  "instrumentation": "Unspecified Solo Performer (Voice or Any Acoustic Instrument)",
+  "license": "The Unlicense",
+  "license_url": "https://unlicense.org/",
+  "master_prompt_version": "1.2",
+  "prompt_file": "prompt.md",
+  "report_file": "report.md",
+  "generator_script": "scripts/generate.py",
+  "scripts_used": [
+    "scripts/generate.py",
+    "shared/python/vibe_lib/graphics.py",
+    "shared/python/vibe_lib/lily.py"
+  ],
+  "ai": {
+    "model": "gemini-2.5-pro",
+    "provider": "Google",
+    "generation_time_sec": 320,
+    "tokens": {
+      "input": 25800,
+      "cached_input": 13200,
+      "output": 7600,
+      "thinking": 3400
+    },
+    "token_tracking_note": "Estimated session token usage for vibe_lib pop-art vector graphics module, 40-panel BATSODY! graphic score generator, visual verification, and report.",
+    "pricing_per_1m": {
+      "input": 1.15,
+      "cached_input": 0.2875,
+      "output": 9.2,
+      "source_date": "2026-11-27",
+      "matched_model": "gemini-2.5-pro"
+    },
+    "cost_eur": 0.134665,
+    "environmental_impact": {
+      "energy_wh": 17.6,
+      "co2_grams": 6.69,
+      "water_ml": 44.0,
+      "methodology_summary": "Approximate inference footprint derived from reported token counts (0.15 Wh/1k input, 0.04 Wh/1k cached, 1.20 Wh/1k output/thinking), 380 g CO2e/kWh global grid average, and 2.5 mL/Wh data-centre cooling water."
+    }
+  },
+  "score_stats": {
+    "duration_sec": 160.0,
+    "measures": 40,
+    "num_parts": 1,
+    "num_parts_override": 1,
+    "note_count": 221,
+    "tempo_changes": 0,
+    "meter_changes": 0,
+    "complexity_multiplier": 0.94
+  },
+  "human_estimate": {
+    "ensemble_category": "solo",
+    "ensemble_label": "Solo instrument",
+    "duration_min": 2.67,
+    "num_parts": 1,
+    "complexity_multiplier": 0.94,
+    "hours_low": 8.9,
+    "hours_mid": 11.4,
+    "hours_high": 13.9,
+    "pay_eur_low": 576.53,
+    "pay_eur_mid": 802.13,
+    "pay_eur_high": 1153.07,
+    "methodology_summary": "Estimates reflect a professional acoustic composer conceiving, sketching, orchestrating, engraving/proofreading, and delivering a finished score and parts. Formula: hours = (base_setup_hours + duration_min * hours_per_min) * complexity_multiplier; pay_eur = duration_min * eur_per_min * complexity_multiplier (with a minimum commissioning floor equivalent to 1.0 minute at the category rate).",
+    "human_to_ai_cost_ratio": 5956.5
+  },
+  "build": {
+    "built_at": "2026-11-29T18:46:54+00:00",
+    "lilypond_version": "2.24.4",
+    "musicxml_converter": "python-ly",
+    "musicxml_warning": null,
+    "soundfont": "MuseScore_General.sf3",
+    "svg_sync_markers": 314
+  }
+}

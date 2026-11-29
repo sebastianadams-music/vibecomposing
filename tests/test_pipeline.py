@@ -154,7 +154,12 @@ if __name__ == "__main__":
     catalog = build_site(pieces_dir=pieces_dir, dist_dir=dist_dir)
     assert catalog["totals"]["piece_count"] == 1
     assert (dist_dir / "CNAME").read_text(encoding="utf-8").strip() == "vibecomposing.sebastianadams.net"
+    assert (piece_dir / "preview.png").is_file() and (piece_dir / "preview.png").stat().st_size > 0
     index_html = (dist_dir / "index.html").read_text(encoding="utf-8")
+    assert '<details class="card methodology-card">' in index_html
+    assert index_html.index('class="card methodology-card"') < index_html.index('id="catalog-grid"')
+    assert 'class="card-preview"' in index_html
+    assert "preview.png" in index_html
     assert 'id="catalog-grid"' in index_html
     assert 'id="catalog-sort"' in index_html
     for opt_val in ("date-desc", "date-asc", "rating-desc", "rating-asc", "cost-desc", "cost-asc"):
@@ -167,9 +172,12 @@ if __name__ == "__main__":
 
     out_piece = dist_dir / "pieces" / "001-smoke-duet"
     assert (out_piece / "score.pdf").is_file()
+    assert (out_piece / "preview.png").is_file()
     assert (out_piece / "score.mp3").is_file()
     assert (out_piece / "score.scroll.svg").is_file()
     piece_html = (out_piece / "index.html").read_text(encoding="utf-8")
+    assert 'id="score-gutter"' in piece_html
+    assert 'class="score-viewport-wrap"' in piece_html
     assert 'href="score.pdf"' in piece_html
     assert "Download PDF" in piece_html
     assert 'id="rating-widget"' in piece_html

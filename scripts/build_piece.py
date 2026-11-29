@@ -164,6 +164,54 @@ def _lilypond_version() -> str:
     return match.group(1) if match else first
 
 
+def generate_preview_png(pdf_path: Path, out_path: Path) -> bool:
+    """Render a cropped opening-screen thumbnail from Page 1 of `score.pdf`."""
+    gs_bin = shutil.which("gs")
+    ffmpeg_bin = shutil.which("ffmpeg")
+    if not gs_bin or not ffmpeg_bin or not pdf_path.is_file():
+        return False
+
+    with tempfile.TemporaryDirectory(prefix="vc_prev_") as tmp_str:
+        page1_png = Path(tmp_str) / "page1.png"
+        gs_res = subprocess.run(
+            [
+                gs_bin,
+                "-dSAFER",
+                "-dBATCH",
+                "-dNOPAUSE",
+                "-dFirstPage=1",
+                "-dLastPage=1",
+                "-sDEVICE=png16m",
+                "-r120",
+                f"-sOutputFile={page1_png}",
+                str(pdf_path),
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if gs_res.returncode != 0 or not page1_png.is_file():
+            return False
+
+        ff_res = subprocess.run(
+            [
+                ffmpeg_bin,
+                "-y",
+                "-i",
+                str(page1_png),
+                "-vf",
+                "crop=iw*0.92:ih*0.36:iw*0.04:ih*0.11,scale=640:-1",
+                "-frames:v",
+                "1",
+                str(out_path),
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        return ff_res.returncode == 0 and out_path.is_file() and out_path.stat().st_size > 0
+
+
 def build_piece(
     piece_dir: Path,
     soundfont_path: Path | None = None,
@@ -226,6 +274,8 @@ def build_piece(
         raise RuntimeError(
             f"LilyPond did not emit MIDI at {midi_path}. Ensure score.ly contains a \\midi {{ }} block."
         )
+
+    generate_preview_png(pdf_path, piece_dir / "preview.png")
 
     # 4. Pass 2 — Scrolling SVG with Sync_moment_engraver
     with tempfile.TemporaryDirectory(prefix="vc_build_") as tmp_str:
