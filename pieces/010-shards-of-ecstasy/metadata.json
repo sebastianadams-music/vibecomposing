@@ -1,0 +1,78 @@
+{
+  "id": "010-shards-of-ecstasy",
+  "slug": "010-shards-of-ecstasy",
+  "number": 10,
+  "title": "Shards of Ecstasy",
+  "subtitle": "Phasing Glissandi and Messiaenic Interjections for Piano Trio",
+  "date": "2026-11-30",
+  "instrumentation": "Violin, Violoncello, Piano",
+  "license": "The Unlicense",
+  "license_url": "https://unlicense.org/",
+  "master_prompt_version": "1.2",
+  "prompt_file": "prompt.md",
+  "report_file": "report.md",
+  "generator_script": "scripts/generate.py",
+  "scripts_used": [
+    "scripts/generate.py",
+    "shared/python/vibe_lib/lily.py",
+    "shared/python/vibe_lib/rhythm.py"
+  ],
+  "ai": {
+    "model": "gemini-2.5-pro",
+    "provider": "Google",
+    "generation_time_sec": 300,
+    "tokens": {
+      "input": 42000,
+      "cached_input": 18000,
+      "output": 9500,
+      "thinking": 5200
+    },
+    "pricing_per_1m": {
+      "input": 1.15,
+      "cached_input": 0.2875,
+      "output": 9.2,
+      "source_date": "2026-11-27",
+      "matched_model": "gemini-2.5-pro"
+    },
+    "cost_eur": 0.188715,
+    "environmental_impact": {
+      "energy_wh": 24.66,
+      "co2_grams": 9.37,
+      "water_ml": 61.7,
+      "methodology_summary": "Approximate inference footprint derived from reported token counts (0.15 Wh/1k input, 0.04 Wh/1k cached, 1.20 Wh/1k output/thinking), 380 g CO2e/kWh global grid average, and 2.5 mL/Wh data-centre cooling water."
+    }
+  },
+  "score_stats": {
+    "duration_sec": 120.0,
+    "measures": 60,
+    "num_parts": 3,
+    "num_parts_override": 3,
+    "note_count": 3042,
+    "tempo_changes": 0,
+    "meter_changes": 0,
+    "complexity_multiplier": 1.4
+  },
+  "human_estimate": {
+    "ensemble_category": "duo_trio",
+    "ensemble_label": "Duo / Trio (2-3 parts)",
+    "duration_min": 2.0,
+    "num_parts": 3,
+    "complexity_multiplier": 1.4,
+    "hours_low": 16.8,
+    "hours_mid": 21.0,
+    "hours_high": 25.2,
+    "pay_eur_low": 896.0,
+    "pay_eur_mid": 1288.0,
+    "pay_eur_high": 1680.0,
+    "methodology_summary": "Estimates reflect a professional acoustic composer conceiving, sketching, orchestrating, engraving/proofreading, and delivering a finished score and parts. Formula: hours = (base_setup_hours + duration_min * hours_per_min) * complexity_multiplier; pay_eur = duration_min * eur_per_min * complexity_multiplier (with a minimum commissioning floor equivalent to 1.0 minute at the category rate).",
+    "human_to_ai_cost_ratio": 6825.1
+  },
+  "build": {
+    "built_at": "2026-11-30T15:53:50+00:00",
+    "lilypond_version": "2.24.4",
+    "musicxml_converter": "python-ly",
+    "musicxml_warning": null,
+    "soundfont": "MuseScore_General.sf3",
+    "svg_sync_markers": 3942
+  }
+}
