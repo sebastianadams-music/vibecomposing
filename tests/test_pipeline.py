@@ -157,6 +157,7 @@ if __name__ == "__main__":
     assert (piece_dir / "preview.png").is_file() and (piece_dir / "preview.png").stat().st_size > 0
     index_html = (dist_dir / "index.html").read_text(encoding="utf-8")
     assert '<details class="card methodology-card">' in index_html
+    assert "But How Do I Do It?" in index_html
     assert index_html.index('class="card methodology-card"') < index_html.index('id="catalog-grid"')
     assert 'class="card-preview"' in index_html
     assert "preview.png" in index_html
