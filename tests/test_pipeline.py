@@ -189,6 +189,22 @@ if __name__ == "__main__":
     assert "API cost at creation prices" not in piece_html
     assert "Estimated energy" in piece_html
     assert "Estimated water" in piece_html
+    assert 'class="info-popover-trigger"' in piece_html
+    for pop_id in ("popover-energy", "popover-co2", "popover-water"):
+        assert f'id="{pop_id}"' in piece_html
+        assert f'aria-controls="{pop_id}"' in piece_html
+    for src_url in (
+        "https://arxiv.org/abs/2508.15734",
+        "https://epoch.ai/gradient-updates/how-much-energy-does-chatgpt-use",
+        "https://arxiv.org/abs/2304.03271",
+        "https://mistral.ai/news/our-contribution-to-a-global-environmental-standard-for-ai/",
+        "https://www.iea.org/reports/energy-and-ai",
+        "https://ember-energy.org/latest-insights/global-electricity-review-2025/",
+        "https://ecologits.ai/latest/methodology/",
+    ):
+        assert src_url in piece_html
+    assert piece_html.count("opinion of Gemini") >= 3
+    assert "may be wrong" in piece_html
     assert "&euro;" in piece_html
     assert "$" not in piece_html
     assert "USD" not in piece_html

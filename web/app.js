@@ -118,6 +118,60 @@
     });
   });
 
+  function closeAllPopovers(restoreFocusTrigger) {
+    document.querySelectorAll(".info-popover").forEach((pop) => {
+      if (!pop.hidden) {
+        pop.hidden = true;
+        const trigger = document.querySelector('.info-popover-trigger[aria-controls="' + pop.id + '"]');
+        if (trigger) {
+          trigger.setAttribute("aria-expanded", "false");
+          if (restoreFocusTrigger && (pop.contains(document.activeElement) || document.activeElement === trigger)) {
+            trigger.focus();
+          }
+        }
+      }
+    });
+  }
+
+  document.addEventListener("click", (evt) => {
+    const trigger = evt.target && evt.target.closest ? evt.target.closest(".info-popover-trigger") : null;
+    if (trigger) {
+      evt.stopPropagation();
+      const targetId = trigger.getAttribute("aria-controls");
+      const pop = targetId ? document.getElementById(targetId) : null;
+      if (!pop) return;
+      const willOpen = pop.hidden;
+      closeAllPopovers(false);
+      if (willOpen) {
+        pop.hidden = false;
+        trigger.setAttribute("aria-expanded", "true");
+      }
+      return;
+    }
+
+    const closeBtn = evt.target && evt.target.closest ? evt.target.closest(".info-popover-close") : null;
+    if (closeBtn) {
+      const pop = closeBtn.closest(".info-popover");
+      const triggerForPop = pop
+        ? document.querySelector('.info-popover-trigger[aria-controls="' + pop.id + '"]')
+        : null;
+      closeAllPopovers(false);
+      if (triggerForPop) triggerForPop.focus();
+      return;
+    }
+
+    if (evt.target && evt.target.closest && evt.target.closest(".info-popover")) {
+      return;
+    }
+    closeAllPopovers(false);
+  });
+
+  document.addEventListener("keydown", (evt) => {
+    if (evt.key === "Escape") {
+      closeAllPopovers(true);
+    }
+  });
+
   const audio = document.getElementById("piece-audio");
   if (!audio) return; // Only run player logic on piece detail pages.
 
@@ -593,7 +647,16 @@
 
   document.addEventListener("keydown", (evt) => {
     const tag = (evt.target && evt.target.tagName || "").toLowerCase();
-    if (tag === "input" || tag === "select" || tag === "textarea") return;
+    if (
+      tag === "input" ||
+      tag === "select" ||
+      tag === "textarea" ||
+      tag === "button" ||
+      tag === "a" ||
+      (evt.target && evt.target.closest && evt.target.closest(".info-popover"))
+    ) {
+      return;
+    }
     if (evt.code === "Space") {
       evt.preventDefault();
       togglePlay();

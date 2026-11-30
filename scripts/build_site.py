@@ -15,6 +15,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_PIECES_DIR = REPO_ROOT / "pieces"
 DEFAULT_DIST_DIR = REPO_ROOT / "dist"
 WEB_DIR = REPO_ROOT / "web"
+DEFAULT_ENV_CONFIG_PATH = REPO_ROOT / "config" / "environmental_impact.json"
 
 PIECE_ASSET_FILES = (
     "score.scroll.svg",
@@ -358,11 +359,193 @@ uv run python scripts/build_site.py</code></pre>
 """
 
 
+def _load_env_config() -> dict[str, Any]:
+    """Load config/environmental_impact.json with safe defaults using stdlib only."""
+    defaults: dict[str, Any] = {
+        "wh_per_1k_tokens": {
+            "input": 0.15,
+            "cached_input": 0.04,
+            "output": 1.20,
+            "thinking": 1.20,
+        },
+        "co2_grams_per_kwh": 380.0,
+        "water_ml_per_wh": 2.5,
+    }
+    if DEFAULT_ENV_CONFIG_PATH.is_file():
+        try:
+            loaded = json.loads(DEFAULT_ENV_CONFIG_PATH.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                return {**defaults, **loaded}
+        except (OSError, json.JSONDecodeError):
+            pass
+    return defaults
+
+
+def _render_env_popovers(
+    tokens: dict[str, Any],
+    energy_wh: float,
+    co2_grams: float,
+    water_ml: float,
+    env_cfg: dict[str, Any],
+) -> dict[str, str]:
+    """Render detailed multi-source explanation popovers for energy, CO2, and water."""
+    wh_rates = env_cfg.get("wh_per_1k_tokens") or {}
+    in_rate = float(wh_rates.get("input", 0.15))
+    cached_rate = float(wh_rates.get("cached_input", 0.04))
+    out_rate = float(wh_rates.get("output", 1.20))
+    think_rate = float(wh_rates.get("thinking", 1.20))
+    co2_rate = float(env_cfg.get("co2_grams_per_kwh", 380.0))
+    water_rate = float(env_cfg.get("water_ml_per_wh", 2.5))
+
+    in_tok = int(tokens.get("input") or 0)
+    cached_tok = int(tokens.get("cached_input") or 0)
+    out_tok = int(tokens.get("output") or 0)
+    think_tok = int(tokens.get("thinking") or 0)
+
+    disclaimer = (
+        '<p class="info-popover-disclaimer">'
+        "Note: This explanation and comparative assessment reflects the opinion of Gemini and may be wrong."
+        "</p>"
+    )
+
+    energy_popover = f"""<div id="popover-energy" class="info-popover" role="dialog" aria-label="Estimated energy methodology and sources" hidden>
+  <div class="info-popover-header">
+    <h3>Estimated Energy: {energy_wh:.2f} Wh</h3>
+    <button type="button" class="info-popover-close" aria-label="Close explanation">&times;</button>
+  </div>
+  <div class="info-popover-body">
+    <p>
+      <strong>How this site estimates it:</strong> This piece used {in_tok:,} input ({in_rate:.2f} Wh/1k),
+      {cached_tok:,} cached ({cached_rate:.2f} Wh/1k), {out_tok:,} output ({out_rate:.2f} Wh/1k), and
+      {think_tok:,} thinking ({think_rate:.2f} Wh/1k) tokens, yielding <strong>{energy_wh:.2f} Wh</strong>
+      for operational inference only (excluding model training and hardware manufacturing).
+    </p>
+    <p><strong>Comparing published estimates:</strong></p>
+    <ul>
+      <li>
+        <strong>Google telemetry (low end):</strong>
+        <a href="https://arxiv.org/abs/2508.15734" target="_blank" rel="noopener">Elsworth et al. (Google, Aug 2025, arXiv:2508.15734)</a>
+        measured <strong>0.24 Wh</strong> for a median Gemini Apps text prompt (counting active TPUs, host CPU/DRAM, idle capacity, and PUE overhead after a 33&times; annual efficiency gain). Critics note this reflects short median consumer prompts and excludes training and embodied hardware energy.
+      </li>
+      <li>
+        <strong>Independent &amp; peer benchmarks:</strong>
+        <a href="https://epoch.ai/gradient-updates/how-much-energy-does-chatgpt-use" target="_blank" rel="noopener">Epoch AI (Feb 2025)</a>
+        independently estimated ~<strong>0.3 Wh</strong> per short GPT-4o query (~10&times; below 2023 rules of thumb), while cautioning that long contexts, large outputs, and reasoning loops reach several to tens of Wh.
+        <a href="https://blog.samaltman.com/the-gentle-singularity" target="_blank" rel="noopener">Sam Altman (OpenAI, Jun 2025)</a>
+        similarly cited ~<strong>0.34 Wh</strong> per average query (self-reported without full telemetry).
+      </li>
+      <li>
+        <strong>Higher &amp; critical perspectives:</strong>
+        <a href="https://doi.org/10.1016/j.joule.2023.09.004" target="_blank" rel="noopener">Alex de Vries (<em>Joule</em>, 2023)</a>
+        estimated ~<strong>2.9 Wh</strong> on 2023 hardware and warned of Jevons&rsquo; Paradox as demand scales;
+        <a href="https://arxiv.org/abs/2311.16863" target="_blank" rel="noopener">Luccioni, Jernite &amp; Strubell (arXiv:2311.16863)</a>
+        showed across 88 models that multi-purpose generative models draw orders of magnitude more power than task-specific ones; and the
+        <a href="https://www.iea.org/reports/energy-and-ai" target="_blank" rel="noopener">IEA (<em>Energy and AI</em>, 2025)</a>
+        projects global data-centre electricity demand more than doubling from ~460 TWh to over 1,000 TWh by 2030.
+      </li>
+    </ul>
+    <p>
+      <strong>Takeaway:</strong> Because composing a full score requires heavy output and thinking tokens across multiple turns, this site uses token-weighted rates higher than a median chat query, though true hardware draw depends on batching, accelerator utilisation, and serving topology.
+    </p>
+    {disclaimer}
+  </div>
+</div>"""
+
+    co2_popover = f"""<div id="popover-co2" class="info-popover" role="dialog" aria-label="Estimated CO2 emissions methodology and sources" hidden>
+  <div class="info-popover-header">
+    <h3>Estimated CO<sub>2</sub>: {co2_grams:.2f} g CO<sub>2</sub>e</h3>
+    <button type="button" class="info-popover-close" aria-label="Close explanation">&times;</button>
+  </div>
+  <div class="info-popover-body">
+    <p>
+      <strong>How this site estimates it:</strong> Calculated from estimated inference electricity
+      ({energy_wh:.2f} Wh = {energy_wh / 1000.0:.4f} kWh) multiplied by a global/cloud blended grid factor of
+      <strong>{co2_rate:.0f} g CO<sub>2</sub>e/kWh</strong>, giving <strong>{co2_grams:.2f} g CO<sub>2</sub>e</strong>
+      (operational Scope 2 inference only).
+    </p>
+    <p><strong>Comparing accounting methods &amp; sources:</strong></p>
+    <ul>
+      <li>
+        <strong>Hyperscaler market-based accounting (lowest):</strong>
+        <a href="https://arxiv.org/abs/2508.15734" target="_blank" rel="noopener">Elsworth et al. (Google, Aug 2025, arXiv:2508.15734)</a>
+        reported <strong>0.03 g CO<sub>2</sub>e</strong> per median Gemini prompt (~125 g CO<sub>2</sub>e/kWh effective rate) by applying clean-energy procurement matching (PPAs and hourly CFE). Even as per-prompt intensity drops,
+        <a href="https://sustainability.google/reports/google-2025-environmental-report/" target="_blank" rel="noopener">Google&rsquo;s 2025 Environmental Report</a>
+        documents rising aggregate data-centre power demand.
+      </li>
+      <li>
+        <strong>Physical location-based grids (higher):</strong>
+        The <a href="https://www.iea.org/reports/energy-and-ai" target="_blank" rel="noopener">IEA (<em>Energy and AI</em>, 2025)</a>
+        tracks global electricity carbon intensity around <strong>445 g CO<sub>2</sub>/kWh</strong> (trending toward ~400 g/kWh), while
+        <a href="https://ember-energy.org/latest-insights/global-electricity-review-2025/" target="_blank" rel="noopener">Ember (<em>Global Electricity Review 2025</em>)</a>
+        places lifecycle global intensity near <strong>458&ndash;473 g CO<sub>2</sub>e/kWh</strong>. Our <strong>{co2_rate:.0f} g/kWh</strong> sits below global averages to reflect cleaner US/EU cloud regions, yet stays ~3&times; higher than market-based claims.
+      </li>
+      <li>
+        <strong>Full Life Cycle Assessments &amp; critics (highest):</strong>
+        Using ISO LCA rules with Carbone 4 and ADEME,
+        <a href="https://mistral.ai/news/our-contribution-to-a-global-environmental-standard-for-ai/" target="_blank" rel="noopener">Mistral AI (Jul 2025)</a>
+        reported <strong>1.14 g CO<sub>2</sub>e</strong> per ~400-token <em>Mistral Large 2</em> response (20.4 kt CO<sub>2</sub>e total across 18 months including training and GPU manufacturing).
+        <a href="https://ecologits.ai/latest/methodology/" target="_blank" rel="noopener">EcoLogits</a>
+        similarly pairs Ember regional grid intensities with Boavizta embodied hardware carbon, while researchers such as
+        <a href="https://arxiv.org/abs/2311.16863" target="_blank" rel="noopener">Luccioni et al.</a>
+        caution that renewable certificates can mask real-time marginal grid emissions.
+      </li>
+    </ul>
+    {disclaimer}
+  </div>
+</div>"""
+
+    water_popover = f"""<div id="popover-water" class="info-popover" role="dialog" aria-label="Estimated water methodology and sources" hidden>
+  <div class="info-popover-header">
+    <h3>Estimated Water: {water_ml:.1f} mL</h3>
+    <button type="button" class="info-popover-close" aria-label="Close explanation">&times;</button>
+  </div>
+  <div class="info-popover-body">
+    <p>
+      <strong>How this site estimates it:</strong> Calculated from estimated inference energy
+      ({energy_wh:.2f} Wh) multiplied by <strong>{water_rate:.1f} mL/Wh</strong>, yielding
+      <strong>{water_ml:.1f} mL</strong> as a middle-ground blend of on-site cooling and off-site electricity-generation water.
+    </p>
+    <p><strong>Comparing published estimates (orders of magnitude apart):</strong></p>
+    <ul>
+      <li>
+        <strong>Hyperscaler direct-only figures (lowest):</strong>
+        <a href="https://arxiv.org/abs/2508.15734" target="_blank" rel="noopener">Elsworth et al. (Google, Aug 2025, arXiv:2508.15734)</a>
+        reported <strong>0.26 mL</strong> (&ldquo;about five drops&rdquo;, ~1.08 mL/Wh) for a median Gemini prompt, and
+        <a href="https://blog.samaltman.com/the-gentle-singularity" target="_blank" rel="noopener">Sam Altman (OpenAI, Jun 2025)</a>
+        cited ~<strong>0.32 mL</strong> per average query. Crucially, Google&rsquo;s 0.26 mL figure counts <em>on-site data-centre evaporative cooling only</em> and excludes off-site water consumed by power plants.
+      </li>
+      <li>
+        <strong>Direct + indirect electricity water (10&times;&ndash;100&times; higher):</strong>
+        <a href="https://arxiv.org/abs/2304.03271" target="_blank" rel="noopener">Li, Yang, Islam &amp; Shaolei Ren (arXiv:2304.03271)</a>
+        estimated ~<strong>500 mL</strong> per 10&ndash;50 GPT-3-class responses (~<strong>10&ndash;50 mL</strong> per query), demonstrating that <strong>75&ndash;87%</strong> of AI&rsquo;s total water footprint typically occurs off-site at thermoelectric and hydroelectric power stations. In August 2025, Ren publicly criticized Google&rsquo;s &ldquo;five drops&rdquo; framing for omitting indirect grid water and local scarcity.
+      </li>
+      <li>
+        <strong>Full lifecycle &amp; geographic sensitivity:</strong>
+        <a href="https://mistral.ai/news/our-contribution-to-a-global-environmental-standard-for-ai/" target="_blank" rel="noopener">Mistral AI, Carbone 4 &amp; ADEME (Jul 2025)</a>
+        reported <strong>45 mL</strong> per ~400-token response for <em>Mistral Large 2</em> (including upstream electricity and hardware manufacturing). Both
+        <a href="https://ecologits.ai/latest/methodology/" target="_blank" rel="noopener">EcoLogits</a>
+        and
+        <a href="https://sustainability.google/reports/google-2025-environmental-report/" target="_blank" rel="noopener">Google&rsquo;s 2025 Environmental Report</a>
+        stress that cooling technology and local climate cause dramatic site-to-site swings&mdash;meaning a global multiplier like {water_rate:.1f} mL/Wh is only an indicative midpoint.
+      </li>
+    </ul>
+    {disclaimer}
+  </div>
+</div>"""
+
+    return {
+        "energy": energy_popover,
+        "co2": co2_popover,
+        "water": water_popover,
+    }
+
+
 def _render_piece_html(
     metadata: dict[str, Any],
     report_html: str = "",
     composer_html: str = "",
     asset_version: str = "",
+    env_cfg: dict[str, Any] | None = None,
 ) -> str:
     v_qs = f"?v={asset_version}" if asset_version else ""
     slug = html.escape(metadata["slug"])
@@ -385,6 +568,13 @@ def _render_piece_html(
     co2_grams = float(env.get("co2_grams") or 0.0)
     water_ml = float(env.get("water_ml") or 0.0)
     env_note = html.escape(env.get("methodology_summary") or "")
+    popovers = _render_env_popovers(
+        tokens=tokens,
+        energy_wh=energy_wh,
+        co2_grams=co2_grams,
+        water_ml=water_ml,
+        env_cfg=env_cfg or _load_env_config(),
+    )
 
     stats = metadata.get("score_stats") or {}
     duration_str = _fmt_duration(float(stats.get("duration_sec") or 0.0))
@@ -552,9 +742,30 @@ def _render_piece_html(
             <li><span>Thinking tokens</span><strong>{int(tokens.get('thinking') or 0):,}</strong></li>
             <li><span>Total tokens</span><strong>{total_toks:,}</strong></li>
             <li><span>API cost at time of creation</span><strong>{cost_eur}</strong></li>
-            <li><span>Estimated energy</span><strong>{energy_wh:.2f} Wh</strong></li>
-            <li><span>Estimated CO<sub>2</sub></span><strong>{co2_grams:.2f} g CO<sub>2</sub>e</strong></li>
-            <li><span>Estimated water</span><strong>{water_ml:.1f} mL</strong></li>
+            <li class="metric-row-with-popover">
+              <span>Estimated energy</span>
+              <span class="metric-value-group">
+                <strong>{energy_wh:.2f} Wh</strong>
+                <button type="button" class="info-popover-trigger" aria-expanded="false" aria-controls="popover-energy" aria-label="Explain estimated energy sources" title="Methodology &amp; sources">?</button>
+              </span>
+              {popovers["energy"]}
+            </li>
+            <li class="metric-row-with-popover">
+              <span>Estimated CO<sub>2</sub></span>
+              <span class="metric-value-group">
+                <strong>{co2_grams:.2f} g CO<sub>2</sub>e</strong>
+                <button type="button" class="info-popover-trigger" aria-expanded="false" aria-controls="popover-co2" aria-label="Explain estimated CO2 sources" title="Methodology &amp; sources">?</button>
+              </span>
+              {popovers["co2"]}
+            </li>
+            <li class="metric-row-with-popover">
+              <span>Estimated water</span>
+              <span class="metric-value-group">
+                <strong>{water_ml:.1f} mL</strong>
+                <button type="button" class="info-popover-trigger" aria-expanded="false" aria-controls="popover-water" aria-label="Explain estimated water sources" title="Methodology &amp; sources">?</button>
+              </span>
+              {popovers["water"]}
+            </li>
           </ul>
           <p class="muted small-note">{env_note}</p>
         </section>
@@ -613,6 +824,7 @@ def build_site(
         (WEB_DIR / "styles.css").read_bytes() + (WEB_DIR / "app.js").read_bytes()
     ).hexdigest()[:8]
 
+    env_cfg = _load_env_config()
     catalog_pieces: list[dict[str, Any]] = []
     total_duration_sec = 0.0
     total_ai_cost_eur = 0.0
@@ -672,6 +884,7 @@ def build_site(
                 report_html=report_html,
                 composer_html=composer_html,
                 asset_version=asset_hash,
+                env_cfg=env_cfg,
             ),
             encoding="utf-8",
         )
