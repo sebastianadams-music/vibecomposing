@@ -300,7 +300,7 @@ uv run python scripts/build_site.py</code></pre>
   <header class="site-header">
     <div class="container header-inner">
       <div>
-        <p class="eyebrow">Public Domain Archive &middot; The Unlicense</p>
+        <p class="eyebrow"><a href="https://sebastianadams.net">sebastianadams.net</a> &middot; Public Domain Archive &middot; The Unlicense</p>
         <h1 class="site-title">Vibe Composing</h1>
         <p class="site-subtitle">
           Original acoustic pieces scored exclusively through prompts — engraved with LilyPond,
@@ -788,7 +788,7 @@ def _render_piece_html(
   <header class="site-header compact">
     <div class="container header-inner">
       <div>
-        <nav class="breadcrumb"><a href="../../">&larr; All Pieces</a> &middot; Piece #{number:03d}</nav>
+        <nav class="breadcrumb"><a href="https://sebastianadams.net">sebastianadams.net</a> &middot; <a href="../../">&larr; All Pieces</a> &middot; Piece #{number:03d}</nav>
         <h1 class="site-title">{title}</h1>
         {subtitle_html}
         <p class="piece-byline">

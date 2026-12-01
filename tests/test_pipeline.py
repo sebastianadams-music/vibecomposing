@@ -164,6 +164,7 @@ if __name__ == "__main__":
     assert (dist_dir / "CNAME").read_text(encoding="utf-8").strip() == "vibecomposing.sebastianadams.net"
     assert (piece_dir / "preview.png").is_file() and (piece_dir / "preview.png").stat().st_size > 0
     index_html = (dist_dir / "index.html").read_text(encoding="utf-8")
+    assert 'href="https://sebastianadams.net"' in index_html
     assert '<details class="card methodology-card">' in index_html
     assert "But How Do I Do It?" in index_html
     assert index_html.index('class="card methodology-card"') < index_html.index('id="catalog-grid"')
@@ -185,6 +186,7 @@ if __name__ == "__main__":
     assert (out_piece / "score.mp3").is_file()
     assert (out_piece / "score.scroll.svg").is_file()
     piece_html = (out_piece / "index.html").read_text(encoding="utf-8")
+    assert 'href="https://sebastianadams.net"' in piece_html
     assert 'id="score-gutter"' in piece_html
     assert 'class="score-viewport-wrap"' in piece_html
     assert 'href="score.pdf"' in piece_html
