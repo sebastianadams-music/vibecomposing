@@ -52,7 +52,7 @@ All Python requirements are installed in the local virtual environment (`.venv`)
    ```
 2. **Save the verbatim prompt** into `pieces/<NNN-slug>/prompt.md`.
 3. **Compose the music** in `pieces/<NNN-slug>/score.ly` (directly, or via `pieces/<NNN-slug>/scripts/generate.py` importing `vibe_lib`).
-4. **Write your model report** into `pieces/<NNN-slug>/report.md` summarizing the musical, structural, and algorithmic decisions you made to create the piece (displayed underneath the prompt on the piece page), and extract the session's recorded thinking blocks into `pieces/<NNN-slug>/thinking.md` using `scripts/extract_thinking.py`.
+4. **Write your model report** into `pieces/<NNN-slug>/report.md` summarizing the musical, structural, and algorithmic decisions you made to create the piece (displayed underneath the prompt on the piece page).
 5. **Record AI usage in `pieces/<NNN-slug>/metadata.json`**:
    - `ai.model`: exact model name used (e.g. `gemini-2.5-pro`, `claude-sonnet-4-5`, `gpt-5`)
    - `ai.generation_time_sec`: active wall-clock seconds taken by the model to compose and build the piece (displayed in the **AI Creation & Token Cost** card)
@@ -62,11 +62,19 @@ All Python requirements are installed in the local virtual environment (`.venv`)
    ```bash
    uv run python scripts/build_piece.py pieces/<NNN-slug>
    ```
-7. **Rebuild the static site and verify locally**:
+7. **Extract the recorded thinking trajectory** (after `build_piece.py` and visual/audio verification so debugging and verification steps are included) into `pieces/<NNN-slug>/thinking.md`:
+   Inspect `$HOME/.gemini/antigravity-cli/brain/$ANTIGRAVITY_CONVERSATION_ID/.system_generated/logs/transcript_full.jsonl` to find the piece's `<start_step>` and `<end_step>`, then run:
+   ```bash
+   uv run python scripts/extract_thinking.py \
+     --title "<Title>" \
+     --out pieces/<NNN-slug>/thinking.md \
+     --slice "$HOME/.gemini/antigravity-cli/brain/$ANTIGRAVITY_CONVERSATION_ID/.system_generated/logs/transcript_full.jsonl:<start_step>:<end_step>"
+   ```
+8. **Rebuild the static site and verify locally**:
    ```bash
    uv run python scripts/build_site.py
    ```
-8. **Publish** by committing `pieces/<NNN-slug>/` (plus any updated `shared/python/vibe_lib/` files) and pushing to `main` so `.github/workflows/pages.yml` deploys to `https://vibecomposing.sebastianadams.net`. Each piece page also includes an anonymous 5-star rating widget (`(x ratings)`) and automatically renders `composer.md` underneath the AI report if present.
+9. **Publish** by committing `pieces/<NNN-slug>/` (plus any updated `shared/python/vibe_lib/` files) and pushing to `main` so `.github/workflows/pages.yml` deploys to `https://vibecomposing.sebastianadams.net`. Each piece page also includes an anonymous 5-star rating widget (`(x ratings)`) and automatically renders `composer.md` underneath **AI Thinking Steps** if present.
 
 ## 5. Metrics, Environmental Impact & Human Composer Conversion
 `scripts/build_piece.py` and `scripts/build_site.py` compute and display all financial figures **exclusively in Euro (€)** (never USD):
