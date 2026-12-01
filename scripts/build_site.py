@@ -97,6 +97,12 @@ def _markdown_to_html(md_text: str) -> str:
             _flush_list()
             continue
 
+        if re.match(r"^-{3,}$", stripped):
+            _flush_para()
+            _flush_list()
+            blocks.append("<hr>")
+            continue
+
         heading_match = re.match(r"^(#{1,4})\s+(.+)$", stripped)
         if heading_match:
             _flush_para()
@@ -692,6 +698,7 @@ def _render_env_popovers(
 def _render_piece_html(
     metadata: dict[str, Any],
     report_html: str = "",
+    thinking_html: str = "",
     composer_html: str = "",
     asset_version: str = "",
     env_cfg: dict[str, Any] | None = None,
@@ -749,6 +756,13 @@ def _render_piece_html(
         <div class="subpanel-divider"></div>
         <h2 class="subpanel-heading">AI Report</h2>
         <div id="report-body" class="markdown-body">{report_html}</div>"""
+
+    thinking_section = ""
+    if thinking_html.strip():
+        thinking_section = f"""
+        <div class="subpanel-divider"></div>
+        <h2 class="subpanel-heading">AI Thinking Steps</h2>
+        <div id="thinking-body" class="markdown-body">{thinking_html}</div>"""
 
     composer_section = ""
     if composer_html.strip():
@@ -859,7 +873,7 @@ def _render_piece_html(
       <div class="piece-col-stack">
         <section class="card">
           <h2>Prompt</h2>
-          <div id="prompt-body" class="prompt-body">Loading prompt...</div>{report_section}{composer_section}
+          <div id="prompt-body" class="prompt-body">Loading prompt...</div>{report_section}{thinking_section}{composer_section}
         </section>
       </div>
 
@@ -1005,10 +1019,13 @@ def build_site(
         prompt_text = prompt_path.read_text(encoding="utf-8") if prompt_path.is_file() else ""
         report_path = piece_dir / (metadata.get("report_file") or "report.md")
         report_text = report_path.read_text(encoding="utf-8") if report_path.is_file() else ""
+        thinking_path = piece_dir / (metadata.get("thinking_file") or "thinking.md")
+        thinking_text = thinking_path.read_text(encoding="utf-8") if thinking_path.is_file() else ""
         composer_path = piece_dir / "composer.md"
         composer_text = composer_path.read_text(encoding="utf-8") if composer_path.is_file() else ""
 
         report_html = _markdown_to_html(report_text) if report_text.strip() else ""
+        thinking_html = _markdown_to_html(thinking_text) if thinking_text.strip() else ""
         composer_html = _markdown_to_html(composer_text) if composer_text.strip() else ""
 
         score_ly_path = piece_dir / "score.ly"
@@ -1019,6 +1036,7 @@ def build_site(
             "metadata": metadata,
             "prompt": prompt_text,
             "report": report_text,
+            "thinking": thinking_text,
             "composer_notes": composer_text,
             "score_ly": score_ly_text,
             "scripts": bundled_scripts,
@@ -1031,6 +1049,7 @@ def build_site(
             _render_piece_html(
                 metadata,
                 report_html=report_html,
+                thinking_html=thinking_html,
                 composer_html=composer_html,
                 asset_version=asset_hash,
                 env_cfg=env_cfg,

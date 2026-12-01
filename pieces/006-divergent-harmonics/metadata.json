@@ -11,6 +11,7 @@
   "master_prompt_version": "1.2",
   "prompt_file": "prompt.md",
   "report_file": "report.md",
+  "thinking_file": "thinking.md",
   "generator_script": "scripts/generate.py",
   "scripts_used": [
     "scripts/generate.py",

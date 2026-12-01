@@ -12,7 +12,7 @@ Each entry in `pieces/NNN-slug/` contains and publishes:
 - **Printable PDF score** (`score.pdf`) available for direct download
 - **FluidSynth MP3 audio** (`score.mp3`) rendered from the score's MIDI (`score.midi`)
 - **MusicXML** (`score.musicxml`) and raw **LilyPond** source (`score.ly`)
-- **Verbatim prompt** (`prompt.md`), **AI model report** (`report.md`), and optional **Composer's Notes** (`composer.md`) displayed alongside the score
+- **Verbatim prompt** (`prompt.md`), **AI model report** (`report.md`), **AI thinking steps** (`thinking.md`), and optional **Composer's Notes** (`composer.md`) displayed alongside the score
 - **Anonymous 5-star ratings** displayed on both individual piece pages and the main archive page
 - **Python scripts dropdown** in the web UI showing every piece-local script (`scripts/*.py`) and shared abstraction (`shared/python/vibe_lib/*.py`) used to generate the score
 - **Transparent metrics** (`metadata.json`): model used, input/cached/output/thinking tokens, API cost at time of creation in Euro (€), estimated environmental impact (Wh, g CO₂e, mL water), plus estimated human composer hours and commissioning fee in Euro (€)
@@ -54,7 +54,7 @@ Start every new piece session by pasting [`MASTER_PROMPT.md`](MASTER_PROMPT.md).
 
 ## Adding Composer Notes (`composer.md`) & Rebuilding
 
-Every piece page supports an optional human commentary file at `pieces/NNN-slug/composer.md` (for example, `pieces/005-harmonic-drift/composer.md`). When present and non-empty, its contents render inside a scrollable **Composer's Notes** section directly underneath the **AI Report**.
+Every piece page supports an optional human commentary file at `pieces/NNN-slug/composer.md` (for example, `pieces/005-harmonic-drift/composer.md`). When present and non-empty, its contents render inside a scrollable **Composer's Notes** section underneath **AI Report** and **AI Thinking Steps**.
 
 - **Supported Markdown**: headings (`#`–`####`), paragraphs, bullet/numbered lists, `**bold**`, `*italic*`, `` `inline code` ``, and `[links](https://...)`.
 - **No LilyPond/audio rebuild needed**: when you only add or edit `composer.md`, you do **not** need to re-run `scripts/build_piece.py`.

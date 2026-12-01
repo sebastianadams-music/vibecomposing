@@ -140,11 +140,19 @@ if __name__ == "__main__":
     assert updated_meta["human_estimate"]["pay_eur_mid"] > 0
     assert "pay_usd_mid" not in updated_meta["human_estimate"]
 
-    # Add report.md and optional composer.md before building site
+    # Add report.md, thinking.md, and optional composer.md before building site
     (piece_dir / "report.md").write_text(
         "### Model Report\n\nGenerated via `vibe_lib` with tempo change.",
         encoding="utf-8",
     )
+    sample_thinking = (
+        "# AI Thinking Steps — Smoke Test Duet\n\n"
+        "## Step 1 — Planning (`2026-12-01 00:00:00 UTC`)\n\n"
+        "Testing flute and cello register balance.\n\n---\n\n"
+        "## Step 2 — Execution (`2026-12-01 00:01:00 UTC`)\n\n"
+        "Verified tempo map anchors."
+    )
+    (piece_dir / "thinking.md").write_text(sample_thinking, encoding="utf-8")
     (piece_dir / "composer.md").write_text(
         "Human composer note: works well on acoustic flute and cello.",
         encoding="utf-8",
@@ -210,14 +218,19 @@ if __name__ == "__main__":
     assert "$" not in piece_html
     assert "USD" not in piece_html
 
-    # Verify ordering: Prompt -> AI Report -> Composer's Notes
+    # Verify ordering: Prompt -> AI Report -> AI Thinking Steps -> Composer's Notes
     idx_prompt = piece_html.index('id="prompt-body"')
     idx_report = piece_html.index('id="report-body"')
+    idx_thinking = piece_html.index('id="thinking-body"')
     idx_composer = piece_html.index('id="composer-body"')
-    assert idx_prompt < idx_report < idx_composer
+    assert idx_prompt < idx_report < idx_thinking < idx_composer
+    assert "AI Thinking Steps" in piece_html
+    assert "<hr>" in piece_html
+    assert "Testing flute and cello register balance." in piece_html
     assert "Human composer note: works well on acoustic flute and cello." in piece_html
 
     piece_data = json.loads((out_piece / "piece-data.json").read_text(encoding="utf-8"))
+    assert piece_data["thinking"] == sample_thinking
     script_ids = [s["id"] for s in piece_data["scripts"]]
     assert "scripts/generate.py" in script_ids
     assert "shared/python/vibe_lib/lily.py" in script_ids

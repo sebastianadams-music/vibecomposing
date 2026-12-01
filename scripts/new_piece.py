@@ -88,6 +88,7 @@ def create_piece(
         "master_prompt_version": "1.2",
         "prompt_file": "prompt.md",
         "report_file": "report.md",
+        "thinking_file": "thinking.md",
         "generator_script": None,
         "scripts_used": [],
         "ai": {
