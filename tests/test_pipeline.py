@@ -169,6 +169,7 @@ if __name__ == "__main__":
     assert '<summary class="methodology-subsummary">But How Do I Do It?</summary>' in index_html
     assert '<summary class="methodology-subsummary">History of Vibe Composing</summary>' in index_html
     assert "<em>This essay was contributed by Gemini</em>" in index_html
+    assert index_html.count("<em>This essay was contributed by Gemini</em>") == 2
     for ref_url in (
         "https://arxiv.org/abs/2502.18008",
         "https://arxiv.org/abs/2402.16153",
