@@ -601,6 +601,25 @@ uv run python scripts/build_site.py</code></pre>
             </p>
           </div>
         </details>
+
+        <details class="methodology-subdetails">
+          <summary class="methodology-subsummary">Can I Vibe Compose too?</summary>
+          <div class="methodology-subcontent">
+            <p>
+              Everything in the
+              <a href="https://github.com/sebastianadams-music/vibecomposing" target="_blank" rel="noopener">GitHub repository</a>
+              is released into the public domain under
+              <a href="https://unlicense.org/" target="_blank" rel="noopener">The Unlicense</a>, so you are very welcome
+              to clone it, make your own build (or any derivative work based on it), and prompt away.
+            </p>
+            <p>
+              For this archive itself, the composer runs all prompts locally using their own computer and AI accounts.
+              If you&rsquo;d like to submit a prompt for consideration&mdash;which will be credited to you on the
+              piece page if selected&mdash;please email <code>vibeprompt (at) sebastianadams (dot) net</code> with
+              your name and prompt.
+            </p>
+          </div>
+        </details>
       </div>
     </details>
 
