@@ -824,8 +824,60 @@ a:hover {
   transition: transform 0.15s ease;
 }
 
-.methodology-card[open] .methodology-summary::after {
+.methodology-card[open] > .methodology-summary::after {
   transform: rotate(90deg);
+}
+
+.methodology-subdetails {
+  margin: 14px 0 0;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-alt);
+}
+
+.methodology-subsummary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  list-style: none;
+  font-family: var(--serif);
+  font-size: 1.12rem;
+  font-weight: 500;
+  user-select: none;
+}
+
+.methodology-subsummary::-webkit-details-marker {
+  display: none;
+}
+
+.methodology-subsummary::after {
+  content: "\25B8";
+  font-size: 0.9rem;
+  color: var(--muted);
+  transition: transform 0.15s ease;
+}
+
+.methodology-subdetails[open] > .methodology-subsummary::after {
+  transform: rotate(90deg);
+}
+
+.methodology-subcontent {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.methodology-subcontent > :last-child {
+  margin-bottom: 0;
+}
+
+.essay-attribution {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin: 0 0 12px;
 }
 
 .methodology-content {

@@ -166,7 +166,17 @@ if __name__ == "__main__":
     index_html = (dist_dir / "index.html").read_text(encoding="utf-8")
     assert 'href="https://sebastianadams.net"' in index_html
     assert '<details class="card methodology-card">' in index_html
-    assert "But How Do I Do It?" in index_html
+    assert '<summary class="methodology-subsummary">But How Do I Do It?</summary>' in index_html
+    assert '<summary class="methodology-subsummary">History of Vibe Composing</summary>' in index_html
+    assert "<em>This essay was contributed by Gemini</em>" in index_html
+    for ref_url in (
+        "https://arxiv.org/abs/2502.18008",
+        "https://arxiv.org/abs/2402.16153",
+        "https://arxiv.org/abs/2301.11325",
+        "https://arxiv.org/abs/2306.05284",
+        "https://en.wikipedia.org/wiki/Vibe_coding",
+    ):
+        assert ref_url in index_html
     assert index_html.index('class="card methodology-card"') < index_html.index('id="catalog-grid"')
     assert 'class="card-preview"' in index_html
     assert "preview.png" in index_html
