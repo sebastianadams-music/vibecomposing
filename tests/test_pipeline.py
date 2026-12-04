@@ -161,9 +161,14 @@ if __name__ == "__main__":
     # 5. Build static site from temp pieces dir
     catalog = build_site(pieces_dir=pieces_dir, dist_dir=dist_dir)
     assert catalog["totals"]["piece_count"] == 1
+    assert catalog["totals"]["total_pdf_pages"] >= 1
+    assert catalog["pieces"][0]["pdf_pages"] >= 1
     assert (dist_dir / "CNAME").read_text(encoding="utf-8").strip() == "vibecomposing.sebastianadams.net"
     assert (piece_dir / "preview.png").is_file() and (piece_dir / "preview.png").stat().st_size > 0
     index_html = (dist_dir / "index.html").read_text(encoding="utf-8")
+    total_pages = catalog["totals"]["total_pdf_pages"]
+    pages_word = "page" if total_pages == 1 else "pages"
+    assert f"| {total_pages} {pages_word}" in index_html
     assert 'href="https://sebastianadams.net"' in index_html
     assert '<details class="card methodology-card">' in index_html
     assert '<summary class="methodology-subsummary">But How Do I Do It?</summary>' in index_html
@@ -258,7 +263,9 @@ def test_empty_catalog_site_build(tmp_path: Path) -> None:
 
     catalog = build_site(pieces_dir=empty_pieces, dist_dir=dist_dir)
     assert catalog["totals"]["piece_count"] == 0
+    assert catalog["totals"]["total_pdf_pages"] == 0
     index_html = (dist_dir / "index.html").read_text(encoding="utf-8")
+    assert "0:00 | 0 pages" in index_html
     assert "No Pieces Published Yet" in index_html
     assert 'id="catalog-sort"' not in index_html
     assert (dist_dir / "CNAME").is_file()

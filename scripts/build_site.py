@@ -194,10 +194,32 @@ def _collect_piece_scripts(piece_dir: Path, metadata: dict[str, Any]) -> list[di
     return scripts_out
 
 
+def _count_pdf_pages(pdf_path: Path) -> int:
+    """Count pages in a PDF using Python stdlib only."""
+    if not pdf_path.is_file():
+        return 0
+    data = pdf_path.read_bytes()
+    counts = [
+        int(m)
+        for pair in re.findall(
+            rb"/Type\s*/Pages\b[^<>]*?/Count\s+(\d+)|/Count\s+(\d+)[^<>]*?/Type\s*/Pages\b",
+            data,
+        )
+        for m in pair
+        if m
+    ]
+    if counts:
+        return max(counts)
+    return len(re.findall(rb"/Type\s*/Page(?![a-zA-Z])", data))
+
+
 def _render_index_html(catalog: dict[str, Any], asset_version: str = "") -> str:
     v_qs = f"?v={asset_version}" if asset_version else ""
     pieces = catalog["pieces"]
     stats = catalog["totals"]
+    total_pdf_pages = int(stats.get("total_pdf_pages") or 0)
+    pages_word = "page" if total_pdf_pages == 1 else "pages"
+    total_music_str = f"{_fmt_duration(stats['total_duration_sec'])} | {total_pdf_pages} {pages_word}"
 
     if pieces:
         cards_html = []
@@ -321,7 +343,7 @@ uv run python scripts/build_site.py</code></pre>
       </div>
       <div class="stat-box">
         <span class="stat-label">Total Music</span>
-        <strong class="stat-value">{_fmt_duration(stats['total_duration_sec'])}</strong>
+        <strong class="stat-value">{total_music_str}</strong>
       </div>
       <div class="stat-box">
         <span class="stat-label">Total AI Token Cost</span>
@@ -1114,6 +1136,7 @@ def build_site(
     env_cfg = _load_env_config()
     catalog_pieces: list[dict[str, Any]] = []
     total_duration_sec = 0.0
+    total_pdf_pages = 0
     total_ai_cost_eur = 0.0
     total_human_hours_mid = 0.0
     total_human_pay_eur_mid = 0.0
@@ -1185,11 +1208,13 @@ def build_site(
         ai = metadata.get("ai") or {}
         human = metadata.get("human_estimate") or {}
         dur = float(stats.get("duration_sec") or 0.0)
+        pdf_pages = _count_pdf_pages(piece_dir / "score.pdf")
         ai_cost_eur = float(ai.get("cost_eur") or 0.0)
         h_mid = float(human.get("hours_mid") or 0.0)
         pay_eur_mid = float(human.get("pay_eur_mid") or 0.0)
 
         total_duration_sec += dur
+        total_pdf_pages += pdf_pages
         total_ai_cost_eur += ai_cost_eur
         total_human_hours_mid += h_mid
         total_human_pay_eur_mid += pay_eur_mid
@@ -1205,6 +1230,7 @@ def build_site(
                 "model": ai.get("model", ""),
                 "cost_eur": round(ai_cost_eur, 6),
                 "duration_sec": dur,
+                "pdf_pages": pdf_pages,
                 "human_hours_mid": h_mid,
                 "human_pay_eur_mid": round(pay_eur_mid, 2),
                 "scripts_count": len(bundled_scripts),
@@ -1217,6 +1243,7 @@ def build_site(
         "totals": {
             "piece_count": len(catalog_pieces),
             "total_duration_sec": round(total_duration_sec, 2),
+            "total_pdf_pages": total_pdf_pages,
             "total_ai_cost_eur": round(total_ai_cost_eur, 6),
             "total_human_hours_mid": round(total_human_hours_mid, 1),
             "total_human_pay_eur_mid": round(total_human_pay_eur_mid, 2),
