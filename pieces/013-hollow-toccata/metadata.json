@@ -1,0 +1,80 @@
+{
+  "id": "013-hollow-toccata",
+  "slug": "013-hollow-toccata",
+  "number": 13,
+  "title": "2026.13 (Hollow Toccata)",
+  "subtitle": "Short Toccata for Solo Pipe Organ (after Sebastian Adams)",
+  "date": "2026-12-04",
+  "instrumentation": "Solo Pipe Organ",
+  "license": "The Unlicense",
+  "license_url": "https://unlicense.org/",
+  "master_prompt_version": "1.2",
+  "prompt_file": "prompt.md",
+  "report_file": "report.md",
+  "thinking_file": "thinking.md",
+  "generator_script": "scripts/generate.py",
+  "scripts_used": [
+    "scripts/generate.py",
+    "shared/python/vibe_lib/lily.py",
+    "shared/python/vibe_lib/pitch.py",
+    "shared/python/vibe_lib/sequences.py"
+  ],
+  "ai": {
+    "model": "gemini-2.5-pro",
+    "provider": "Google",
+    "generation_time_sec": 210,
+    "tokens": {
+      "input": 38000,
+      "cached_input": 16000,
+      "output": 7800,
+      "thinking": 4200
+    },
+    "pricing_per_1m": {
+      "input": 1.15,
+      "cached_input": 0.2875,
+      "output": 9.2,
+      "source_date": "2026-11-27",
+      "matched_model": "gemini-2.5-pro"
+    },
+    "cost_eur": 0.1587,
+    "environmental_impact": {
+      "energy_wh": 20.74,
+      "co2_grams": 7.88,
+      "water_ml": 51.8,
+      "methodology_summary": "Approximate inference footprint derived from reported token counts (0.15 Wh/1k input, 0.04 Wh/1k cached, 1.20 Wh/1k output/thinking), 380 g CO2e/kWh global grid average, and 2.5 mL/Wh data-centre cooling water."
+    }
+  },
+  "score_stats": {
+    "duration_sec": 135.109864,
+    "measures": 56,
+    "num_parts": 1,
+    "num_parts_override": 1,
+    "note_count": 1164,
+    "tempo_changes": 4,
+    "meter_changes": 0,
+    "complexity_multiplier": 1.4
+  },
+  "human_estimate": {
+    "ensemble_category": "solo",
+    "ensemble_label": "Solo instrument",
+    "duration_min": 2.25,
+    "num_parts": 1,
+    "complexity_multiplier": 1.4,
+    "hours_low": 11.6,
+    "hours_mid": 14.7,
+    "hours_high": 17.9,
+    "pay_eur_low": 725.09,
+    "pay_eur_mid": 1008.82,
+    "pay_eur_high": 1450.18,
+    "methodology_summary": "Estimates reflect a professional acoustic composer conceiving, sketching, orchestrating, engraving/proofreading, and delivering a finished score and parts. Formula: hours = (base_setup_hours + duration_min * hours_per_min) * complexity_multiplier; pay_eur = duration_min * eur_per_min * complexity_multiplier (with a minimum commissioning floor equivalent to 1.0 minute at the category rate).",
+    "human_to_ai_cost_ratio": 6356.8
+  },
+  "build": {
+    "built_at": "2026-12-04T22:50:01+00:00",
+    "lilypond_version": "2.24.4",
+    "musicxml_converter": "python-ly",
+    "musicxml_warning": null,
+    "soundfont": "MuseScore_General.sf3",
+    "svg_sync_markers": 1649
+  }
+}
